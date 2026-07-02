@@ -1,9 +1,10 @@
+[test_embeddings] using active venv: /Users/dawsonblock/vibe-thinker/.venv-demo
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
 rootdir: /Users/dawsonblock/vibe-thinker
 configfile: pyproject.toml
 testpaths: tests
-plugins: cov-5.0.0, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
+plugins: cov-5.0.0, anyio-4.14.1, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
 timeout: 60.0s
 timeout method: thread
 timeout func_only: False
@@ -14,6 +15,6 @@ tests/test_agentdb_only.py .....                                         [  5%]
 tests/test_migration.py ..................                               [ 23%]
 tests/test_trajectory_store.py .............                             [ 36%]
 tests/test_trajectory_synthesis.py ...................                   [ 55%]
-tests/test_vector_store.py .......................................sssss. [100%]
+tests/test_vector_store.py ....................................ss.sssss. [100%]
 
-=============== 95 passed, 5 skipped, 1311 deselected in 19.06s ================
+================ 93 passed, 7 skipped, 1311 deselected in 3.01s ================

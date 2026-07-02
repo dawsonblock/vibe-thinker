@@ -1,9 +1,10 @@
+[test_docker] using active venv: /Users/dawsonblock/vibe-thinker/.venv-demo
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
 rootdir: /Users/dawsonblock/vibe-thinker
 configfile: pyproject.toml
 testpaths: tests
-plugins: cov-5.0.0, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
+plugins: cov-5.0.0, anyio-4.14.1, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
 timeout: 60.0s
 timeout method: thread
 timeout func_only: False
@@ -12,4 +13,4 @@ collected 1411 items / 1398 deselected / 13 selected
 
 tests/test_sandbox_network_enforcement.py .............                  [100%]
 
-================ 13 passed, 1398 deselected in 82.94s (0:01:22) ================
+===================== 13 passed, 1398 deselected in 23.00s =====================

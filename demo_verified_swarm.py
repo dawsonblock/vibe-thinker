@@ -68,6 +68,20 @@ ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
 
 # ---------------------------------------------------------------------------
+# Similarity mode helper — use EMBEDDINGS when sentence-transformers is
+# installed, fall back to HASH (lexical/Jaccard, stdlib only) otherwise.
+# This lets the demo pass Phase 5/9 (memory reuse) without the 2+ GB
+# embeddings extra, matching demo_setup.sh's lightweight install.
+# ---------------------------------------------------------------------------
+from persistent_cache import CacheSimilarityMode, embeddings_available
+
+def _demo_similarity_mode():
+    """Return the best available CacheSimilarityMode for this env."""
+    if embeddings_available():
+        return CacheSimilarityMode.EMBEDDINGS
+    return CacheSimilarityMode.HASH
+
+# ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
 
@@ -814,20 +828,25 @@ async def phase_5_memory() -> bool:
     from persistent_cache import VerifiedTrajectoryStore, CLRResultCache
     from vector_store import LocalVectorStore
 
+    sim_mode = _demo_similarity_mode()
+    use_vs = sim_mode == CacheSimilarityMode.EMBEDDINGS
+
     with tempfile.TemporaryDirectory() as tmpdir:
         traj_path = os.path.join(tmpdir, "trajectories.json")
         cache_path = os.path.join(tmpdir, "clr_cache.json")
-        vs = LocalVectorStore()
+        vs = LocalVectorStore() if use_vs else None
 
         store = VerifiedTrajectoryStore(
             path=traj_path,
             vector_store=vs,
+            similarity_mode=sim_mode,
             retrieval_threshold=0.60,  # lower for demo
         )
         cache = CLRResultCache(
             path=cache_path,
             vector_store=vs,
-            similarity_threshold=0.80,
+            similarity_mode=sim_mode,
+            similarity_threshold=0.60,  # lower for HASH (Jaccard < cosine)
         )
 
         # --- 5a. Store first verified solution ---
@@ -1203,14 +1222,18 @@ async def phase_9_final_e2e() -> bool:
         from persistent_cache import VerifiedTrajectoryStore, CLRResultCache
         from vector_store import LocalVectorStore
 
-        vs = LocalVectorStore()
+        sim_mode = _demo_similarity_mode()
+        use_vs = sim_mode == CacheSimilarityMode.EMBEDDINGS
+        vs = LocalVectorStore() if use_vs else None
         traj_path = os.path.join(tmpdir, "trajectories.json")
         cache_path = os.path.join(tmpdir, "cache.json")
 
         store = VerifiedTrajectoryStore(
-            path=traj_path, vector_store=vs, retrieval_threshold=0.55)
+            path=traj_path, vector_store=vs, similarity_mode=sim_mode,
+            retrieval_threshold=0.55)
         cache = CLRResultCache(
-            path=cache_path, vector_store=vs, similarity_threshold=0.75)
+            path=cache_path, vector_store=vs, similarity_mode=sim_mode,
+            similarity_threshold=0.55)  # lower for HASH (Jaccard < cosine)
 
         # --- Step 1: Build + verify the scheduler ---
         from verifiers.code_verifier import CodeVerifier

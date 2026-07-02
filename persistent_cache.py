@@ -118,6 +118,23 @@ def embeddings_available() -> bool:
     )
 
 
+def _hash_similarity(s1: str, s2: str) -> float:
+    """Lexical/fingerprint similarity using stdlib only (HASH mode).
+
+    Returns a float in [0, 1] based on Jaccard similarity over word-level
+    tokens (case-folded, alphanumeric). Coarser than embedding-based
+    semantic similarity but far better than exact string match for
+    near-duplicate queries (e.g. "Assign 4 nurses to 3 shifts" vs
+    "Assign 5 nurses to 3 shifts"). No external dependencies.
+    """
+    import re
+    tokens1 = set(re.findall(r"[a-z0-9]+", s1.lower()))
+    tokens2 = set(re.findall(r"[a-z0-9]+", s2.lower()))
+    if not tokens1 or not tokens2:
+        return 0.0
+    return len(tokens1 & tokens2) / len(tokens1 | tokens2)
+
+
 # ====================================================================== #
 # Cache similarity mode (Phase 5 — decouple cache from embeddings)
 # ====================================================================== #
@@ -717,6 +734,44 @@ class CLRResultCache:
         if not self.entries:
             return None
 
+        # HASH similarity path — lexical/fingerprint similarity (stdlib only).
+        # Used when similarity_mode=HASH: no embedding model needed, but
+        # near-duplicate queries still match (unlike exact-match NONE mode).
+        if self.similarity_mode == CacheSimilarityMode.HASH:
+            best_entry = None
+            best_sim = 0.0
+            for entry in self.entries:
+                if entry.get("best_score", 0) < self.min_score:
+                    continue
+                if not is_cache_entry_trustworthy(
+                    entry, allow_weak_cache=allow_weak_cache
+                ):
+                    continue
+                sim = _hash_similarity(problem, entry.get("problem", ""))
+                if sim > best_sim:
+                    best_sim = sim
+                    best_entry = entry
+            if best_entry is not None and best_sim >= self.similarity_threshold:
+                best_entry["access_count"] = best_entry.get("access_count", 0) + 1
+                if self.autosave:
+                    self.save()
+                return {
+                    "best_answer": best_entry["best_answer"],
+                    "best_score": best_entry["best_score"],
+                    "k": best_entry.get("k"),
+                    "timestamp": best_entry.get("timestamp"),
+                    "trajectory_count": best_entry.get("trajectory_count"),
+                    "verification_method": best_entry.get(
+                        "verification_method", "self_claims_only"
+                    ),
+                    "verified": best_entry.get("verified", False),
+                    "schema_version": best_entry.get("schema_version", 1),
+                    "cached": True,
+                    "similarity": float(best_sim),
+                    "matched_problem": best_entry["problem"],
+                }
+            return None
+
         # Exact-match path (NONE mode, or when no embedding model is
         # available). This lets the cache work as a basic exact cache
         # without any optional dependencies.
@@ -1147,6 +1202,37 @@ class VerifiedTrajectoryStore:
         if not self.entries:
             return []
 
+        # HASH similarity path — lexical/fingerprint similarity (stdlib only).
+        # Used when similarity_mode=HASH: no embedding model needed, but
+        # near-duplicate queries still match (unlike exact-match NONE mode).
+        if self.similarity_mode == CacheSimilarityMode.HASH:
+            scored = []
+            for entry in self.entries:
+                if task_type and entry.get("task_type") != task_type:
+                    continue
+                if not is_cache_entry_trustworthy(entry):
+                    continue
+                sim = _hash_similarity(query, entry.get("query", ""))
+                if sim >= self.retrieval_threshold:
+                    scored.append((sim, entry))
+            scored.sort(key=lambda x: x[0], reverse=True)
+            candidates = []
+            for sim, entry in scored[: self.max_few_shot]:
+                candidates.append({
+                    "query": entry["query"],
+                    "answer": entry["answer"],
+                    "score": entry.get("score", 0.0),
+                    "verification_method": entry.get(
+                        "verification_method", ""
+                    ),
+                    "task_type": entry.get("task_type", ""),
+                    "similarity": float(sim),
+                })
+                entry["access_count"] = entry.get("access_count", 0) + 1
+            if candidates and self.autosave:
+                self.save()
+            return candidates
+
         # Exact-match path (NONE mode, or when no embedding model is
         # available). Returns exact-match entries only.
         if (
@@ -1283,9 +1369,12 @@ class VerifiedTrajectoryStore:
             return
         if verification_method == "self_claims_only":
             return  # Never learn from self-claims
-        if self.model is None:
-            return  # Cannot store without embeddings
-        embedding = self.model.encode([query])[0].tolist()
+        if self.model is not None:
+            embedding = self.model.encode([query])[0].tolist()
+        else:
+            # HASH/NONE mode: no embedding model, store with empty vector.
+            # Retrieval uses _hash_similarity on query strings, not vectors.
+            embedding = []
         entry = {
             "query": query,
             "embedding": embedding,

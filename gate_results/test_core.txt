@@ -1,3 +1,4 @@
+[test_core] using active venv: /Users/dawsonblock/vibe-thinker/.venv-demo
 Vibe Thinker Doctor
 ==================================================
 
@@ -10,12 +11,12 @@ Optional:
   z3-solver: present
   sentence-transformers: missing
   faiss-cpu: missing
-  fakeredis: missing
-  redis: missing
+  fakeredis: present
+  redis: present
   docker: present
-  fastapi: missing
+  fastapi: present
   cryptography: present
-  wasmtime: missing
+  wasmtime: present
   numpy: present
   scikit-learn: present
   ruvllm: disabled
@@ -43,7 +44,7 @@ Smoke test PASSED.
 platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
 rootdir: /Users/dawsonblock/vibe-thinker
 configfile: pyproject.toml
-plugins: cov-5.0.0, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
+plugins: cov-5.0.0, anyio-4.14.1, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
 timeout: 60.0s
 timeout method: thread
 timeout func_only: False
@@ -64,4 +65,4 @@ tests/test_deterministic_check.py .............                          [ 81%]
 tests/test_math_verifier.py ...................                          [ 88%]
 tests/test_format_enforcer.py ................................           [100%]
 
-======================== 280 passed in 92.29s (0:01:32) ========================
+============================= 280 passed in 28.46s =============================
