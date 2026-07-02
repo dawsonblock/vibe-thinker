@@ -233,6 +233,70 @@ def test_proof_bundle_contains_gate_results(zip_path):
 
 
 # ---------------------------------------------------------------------------
+# Capstone demo split — demo_logistics.py is proof-bundle only
+# ---------------------------------------------------------------------------
+
+# Files that are proof-bundle-only (not in the clean release ZIP). These
+# are demo/proof artifacts, not source. Must match RELEASE_ONLY_EXCLUDE
+# in scripts/build_clean_zip.py.
+_PROOF_ONLY_FILES = ("demo_logistics.py",)
+
+
+@pytest.mark.parametrize("zip_path", _release_zips())
+def test_release_zip_excludes_proof_only_demos(zip_path):
+    """The release ZIP must NOT contain proof-bundle-only demo files."""
+    if not os.path.exists(zip_path):
+        pytest.skip(f"no release ZIP at {zip_path}")
+    with zipfile.ZipFile(zip_path) as z:
+        names = z.namelist()
+        for f in _PROOF_ONLY_FILES:
+            # Check for the root-level file specifically (not test files
+            # that happen to end with the same suffix).
+            root_entry = any(
+                n.endswith("/" + f) or n == f or n.endswith("v0/" + f)
+                for n in names
+            )
+            assert not root_entry, (
+                f"{os.path.basename(zip_path)} contains root-level {f} — "
+                f"this is a proof-bundle-only demo. Rebuild with "
+                f"./scripts/release_zip.sh (build_clean_zip.py --release)."
+            )
+
+
+@pytest.mark.parametrize("zip_path", _proof_bundles())
+def test_proof_bundle_contains_demo_logistics(zip_path):
+    """The proof bundle MUST contain demo_logistics.py (capstone demo)."""
+    if not os.path.exists(zip_path):
+        pytest.skip(f"no proof bundle at {zip_path}")
+    with zipfile.ZipFile(zip_path) as z:
+        names = z.namelist()
+        # Check for the root-level file (not just any file ending with
+        # the same suffix, which would match tests/test_demo_logistics.py).
+        root_entry = any(
+            n.endswith("/demo_logistics.py") and "/tests/" not in n
+            for n in names
+        )
+        assert root_entry, (
+            f"{os.path.basename(zip_path)} is missing root-level "
+            f"demo_logistics.py — the proof bundle must include the "
+            f"capstone demo."
+        )
+
+
+@pytest.mark.parametrize("zip_path", _proof_bundles())
+def test_proof_bundle_contains_demo_logistics_json(zip_path):
+    """The proof bundle MUST contain gate_results/demo_logistics.json."""
+    if not os.path.exists(zip_path):
+        pytest.skip(f"no proof bundle at {zip_path}")
+    with zipfile.ZipFile(zip_path) as z:
+        assert _has_entry(z, "demo_logistics.json"), (
+            f"{os.path.basename(zip_path)} is missing "
+            f"gate_results/demo_logistics.json — the proof bundle must "
+            f"include the capstone demo evidence."
+        )
+
+
+# ---------------------------------------------------------------------------
 # Version consistency — the ZIP filename version must match pyproject.toml
 # ---------------------------------------------------------------------------
 

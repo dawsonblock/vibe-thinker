@@ -389,6 +389,35 @@ services:
     stdin_open: true
     tty: true
 
+  # ───────────────────────────────────────────────────────────────────── #
+  # Dev container — full demo deps, interactive shell, no GPU.            #
+  # ───────────────────────────────────────────────────────────────────── #
+  # Usage: docker compose --profile dev up dev
+  # Then:  docker compose --profile dev exec dev bash
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    profiles: ["dev"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      sni-proxy:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      VIBE_THINKER_URL: ${VIBE_THINKER_URL:-http://host.docker.internal:8080}
+      GENERALIST_URL: ${GENERALIST_URL:-http://host.docker.internal:8081}
+      AGENTDB_URL: http://agentdb:8088
+      HTTP_PROXY: http://sni-proxy:8888
+      HTTPS_PROXY: http://sni-proxy:8888
+      VIBE_THINKER_LOG_LEVEL: INFO
+    stdin_open: true
+    tty: true
+    command: bash
+
 volumes:
   redis-data:
   agentdb-data:

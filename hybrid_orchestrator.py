@@ -31,12 +31,15 @@ import asyncio
 import json
 import os
 import re
+import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import aiohttp
+
+from metrics import metrics as _metrics
 
 from typing import TYPE_CHECKING
 
@@ -2653,6 +2656,7 @@ class HybridReasoningOrchestrator:
         and passes it into the CLR run. This is the ONLY path that allows
         the final score to exceed the self-claims-only cap of 0.65.
         """
+        _t0 = time.perf_counter()
         if self.use_clr_cache and self.clr_cache is not None:
             cached = self.clr_cache.lookup(query)
             if cached is not None:
@@ -2663,10 +2667,13 @@ class HybridReasoningOrchestrator:
                     print("[CLRCache] HIT but answer is uncacheable "
                           "sentinel — ignoring cache")
                 else:
+                    _metrics.increment("cache_hit")
                     print(
                         f"[CLRCache] HIT (sim={cached['similarity']:.3f}, "
                         f"score={cached['best_score']:.3f}) — skipping CLR run"
                     )
+                    _elapsed = (time.perf_counter() - _t0) * 1000
+                    _metrics.timing("clr_cache_lookup", _elapsed)
                     return (
                         CLRResult(
                             best_answer=cached["best_answer"],
@@ -2681,6 +2688,8 @@ class HybridReasoningOrchestrator:
                         ),
                         True,
                     )
+            else:
+                _metrics.increment("cache_miss")
 
         # Select a deterministic verifier based on the task type.
         # This is what allows math/code tasks to exceed the 0.65 cap.
@@ -2764,6 +2773,21 @@ class HybridReasoningOrchestrator:
                 f"answer={clr_result.best_answer[:40]!r}...)"
             )
 
+        _elapsed = (time.perf_counter() - _t0) * 1000
+        _metrics.timing("clr_phase", _elapsed,
+                         tags={"route": "specialist_clr"})
+        if clr_result.verified:
+            _metrics.increment("verifier_pass_total")
+            _metrics.increment(
+                "verifier_pass",
+                tags={"verifier": clr_result.verification_method},
+            )
+        else:
+            _metrics.increment("verifier_fail_total")
+            _metrics.increment(
+                "verifier_fail",
+                tags={"verifier": clr_result.verification_method},
+            )
         return clr_result, False
 
     # ------------------------------------------------------------------ #

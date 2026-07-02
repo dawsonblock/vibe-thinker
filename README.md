@@ -5,10 +5,29 @@ queries between a high-precision reasoning specialist and a generalist
 model, with deterministic verifiers, bi-temporal audit logging, and an
 interactive CLI.
 
-## Current status: ALPHA (v0.4.6a9)
+## Current status: ALPHA (v0.4.7a0)
+
+This is an alpha verifier/orchestration proof build.
+It is not production-ready.
+`demo_verified_swarm.py` is source-checkout-only.
+Docker gates are required before trusting sandbox isolation.
 
 **Not production-safe.** This is alpha software. See `docs/roadmap.md`
 for the stabilization plan and frozen feature scope.
+
+## Capstone demo: `demo_logistics.py`
+
+A complex verifier-pipeline demo for local alpha. It solves a
+constrained toy logistics problem (workers, patients, vehicles, time
+windows) and checks the solution with the schema, logic, code, and math
+verifiers, then reuses memory on a second problem while re-verifying
+from scratch.
+
+**This is NOT production scheduling, NOT a real care-worker dispatch
+engine, and NOT medical/logistics software.** The narrow claim:
+"verified pipeline can solve and check a complex constrained logistics
+toy problem." It is proof-bundle-only (not in the clean release ZIP).
+Regression test: `tests/test_demo_logistics.py`.
 
 Core local profile is stable: clean install, `vibe-thinker doctor`,
 `vibe-thinker smoke`, `vibe-thinker --version`, and the core test gate

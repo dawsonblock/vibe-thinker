@@ -60,6 +60,7 @@ class VerificationResult:
     reason: str = ""
     warnings: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
+    duration_ms: float = 0.0
 
 
 @runtime_checkable

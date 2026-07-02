@@ -1,0 +1,582 @@
+{
+  "problem1": {
+    "description": "Disaster-response logistics: 8 care workers, 5 patients, 3 vehicles, 6 time windows. 2 high-acuity patients need ventilator certification. 1 patient needs 2 workers simultaneously.",
+    "schedule": {
+      "table": [
+        {
+          "patient": "P3",
+          "workers": "W6",
+          "start": "08:10",
+          "end": "08:30",
+          "vehicle": "V1"
+        },
+        {
+          "patient": "P0",
+          "workers": "W0",
+          "start": "09:00",
+          "end": "09:30",
+          "vehicle": "V1"
+        },
+        {
+          "patient": "P1",
+          "workers": "W1",
+          "start": "09:00",
+          "end": "09:30",
+          "vehicle": "V2"
+        },
+        {
+          "patient": "P2",
+          "workers": "W2, W4",
+          "start": "10:00",
+          "end": "10:45",
+          "vehicle": "V0"
+        },
+        {
+          "patient": "P4",
+          "workers": "W7",
+          "start": "13:00",
+          "end": "13:30",
+          "vehicle": "V2"
+        }
+      ],
+      "worker_assignments": [
+        {
+          "worker": "W0",
+          "certifications": [
+            "ventilator",
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P0",
+              "start": "09:00",
+              "end": "09:30"
+            }
+          ]
+        },
+        {
+          "worker": "W1",
+          "certifications": [
+            "ventilator",
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P1",
+              "start": "09:00",
+              "end": "09:30"
+            }
+          ]
+        },
+        {
+          "worker": "W2",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-14:00",
+          "visits": [
+            {
+              "patient": "P2",
+              "start": "10:00",
+              "end": "10:45"
+            }
+          ]
+        },
+        {
+          "worker": "W3",
+          "certifications": [
+            "general"
+          ],
+          "shift": "09:00-17:00",
+          "visits": []
+        },
+        {
+          "worker": "W4",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P2",
+              "start": "10:00",
+              "end": "10:45"
+            }
+          ]
+        },
+        {
+          "worker": "W5",
+          "certifications": [
+            "general"
+          ],
+          "shift": "10:00-18:00",
+          "visits": []
+        },
+        {
+          "worker": "W6",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-12:00",
+          "visits": [
+            {
+              "patient": "P3",
+              "start": "08:10",
+              "end": "08:30"
+            }
+          ]
+        },
+        {
+          "worker": "W7",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P4",
+              "start": "13:00",
+              "end": "13:30"
+            }
+          ]
+        }
+      ],
+      "vehicle_routes": [
+        {
+          "vehicle": "V0",
+          "stops": "base -> P2 -> base",
+          "workers": "W4, W2",
+          "depart": "09:35",
+          "return": "11:10",
+          "travel_min": 50
+        },
+        {
+          "vehicle": "V1",
+          "stops": "base -> P3 -> P0 -> base",
+          "workers": "W0, W6",
+          "depart": "08:00",
+          "return": "09:45",
+          "travel_min": 40
+        },
+        {
+          "vehicle": "V2",
+          "stops": "base -> P1 -> P4 -> base",
+          "workers": "W1, W7",
+          "depart": "08:40",
+          "return": "14:00",
+          "travel_min": 70
+        }
+      ],
+      "total_travel_time": 160,
+      "overtime_minutes": 0
+    },
+    "constraints_checked": [
+      "C1_each_patient_one_visit",
+      "C2_qualified_workers",
+      "C3_ventilator_for_high_acuity",
+      "C4_correct_worker_count",
+      "C5_no_overlapping_visits",
+      "C6_travel_time_respected",
+      "C7_vehicle_capacity",
+      "C8_routes_start_end_base",
+      "C9_overtime_reported",
+      "C10_relaxation_documented"
+    ],
+    "constraint_proof": {
+      "all_passed": true,
+      "results": {
+        "C1_each_patient_one_visit": true,
+        "C2_qualified_workers": true,
+        "C3_ventilator_for_high_acuity": true,
+        "C4_correct_worker_count": true,
+        "C5_no_overlapping_visits": true,
+        "C6_travel_time_respected": true,
+        "C7_vehicle_capacity": true,
+        "C8_routes_start_end_base": true,
+        "C9_overtime_reported": true,
+        "C10_relaxation_documented": true
+      },
+      "evidence": {
+        "C1": {
+          "visited": [
+            "P3",
+            "P0",
+            "P1",
+            "P2",
+            "P4"
+          ],
+          "expected": [
+            "P0",
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ]
+        },
+        "C9": {
+          "reported_overtime": 0,
+          "independent_overtime": 0
+        }
+      },
+      "failures": []
+    },
+    "verifier_evidence": {
+      "code_verifier": {
+        "verified": true,
+        "method": "unit_tests",
+        "score": 1.0
+      },
+      "schema_verifier": {
+        "verified": true,
+        "method": "schema_validation",
+        "score": 1.0
+      },
+      "logic_verifier": {
+        "verified": true,
+        "method": "smt_check",
+        "score": 1.0,
+        "num_constraints": 17
+      },
+      "math_verifier": {
+        "verified": true,
+        "method": "numeric_comparison",
+        "score": 1.0,
+        "expected_travel": 160,
+        "reported_travel": 160
+      }
+    }
+  },
+  "problem2": {
+    "description": "Same problem with 6 patients, 10 workers, 4 vehicles, and a blocked road that increases travel time between P2 and P5 by 20 minutes.",
+    "schedule": {
+      "table": [
+        {
+          "patient": "P3",
+          "workers": "W6",
+          "start": "08:10",
+          "end": "08:30",
+          "vehicle": "V1"
+        },
+        {
+          "patient": "P0",
+          "workers": "W0",
+          "start": "09:00",
+          "end": "09:30",
+          "vehicle": "V1"
+        },
+        {
+          "patient": "P1",
+          "workers": "W1",
+          "start": "09:00",
+          "end": "09:30",
+          "vehicle": "V2"
+        },
+        {
+          "patient": "P2",
+          "workers": "W2, W4",
+          "start": "10:00",
+          "end": "10:45",
+          "vehicle": "V0"
+        },
+        {
+          "patient": "P5",
+          "workers": "W7",
+          "start": "11:00",
+          "end": "11:25",
+          "vehicle": "V2"
+        },
+        {
+          "patient": "P4",
+          "workers": "W8",
+          "start": "13:00",
+          "end": "13:30",
+          "vehicle": "V3"
+        }
+      ],
+      "worker_assignments": [
+        {
+          "worker": "W0",
+          "certifications": [
+            "ventilator",
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P0",
+              "start": "09:00",
+              "end": "09:30"
+            }
+          ]
+        },
+        {
+          "worker": "W1",
+          "certifications": [
+            "ventilator",
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P1",
+              "start": "09:00",
+              "end": "09:30"
+            }
+          ]
+        },
+        {
+          "worker": "W2",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-14:00",
+          "visits": [
+            {
+              "patient": "P2",
+              "start": "10:00",
+              "end": "10:45"
+            }
+          ]
+        },
+        {
+          "worker": "W3",
+          "certifications": [
+            "general"
+          ],
+          "shift": "09:00-17:00",
+          "visits": []
+        },
+        {
+          "worker": "W4",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P2",
+              "start": "10:00",
+              "end": "10:45"
+            }
+          ]
+        },
+        {
+          "worker": "W5",
+          "certifications": [
+            "general"
+          ],
+          "shift": "10:00-18:00",
+          "visits": []
+        },
+        {
+          "worker": "W6",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-12:00",
+          "visits": [
+            {
+              "patient": "P3",
+              "start": "08:10",
+              "end": "08:30"
+            }
+          ]
+        },
+        {
+          "worker": "W7",
+          "certifications": [
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P5",
+              "start": "11:00",
+              "end": "11:25"
+            }
+          ]
+        },
+        {
+          "worker": "W8",
+          "certifications": [
+            "ventilator",
+            "general"
+          ],
+          "shift": "08:00-16:00",
+          "visits": [
+            {
+              "patient": "P4",
+              "start": "13:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        {
+          "worker": "W9",
+          "certifications": [
+            "general"
+          ],
+          "shift": "09:00-17:00",
+          "visits": []
+        }
+      ],
+      "vehicle_routes": [
+        {
+          "vehicle": "V0",
+          "stops": "base -> P2 -> base",
+          "workers": "W4, W2",
+          "depart": "09:35",
+          "return": "11:10",
+          "travel_min": 50
+        },
+        {
+          "vehicle": "V1",
+          "stops": "base -> P3 -> P0 -> base",
+          "workers": "W0, W6",
+          "depart": "08:00",
+          "return": "09:45",
+          "travel_min": 40
+        },
+        {
+          "vehicle": "V2",
+          "stops": "base -> P1 -> P5 -> base",
+          "workers": "W1, W7",
+          "depart": "08:40",
+          "return": "11:43",
+          "travel_min": 56
+        },
+        {
+          "vehicle": "V3",
+          "stops": "base -> P4 -> base",
+          "workers": "W8",
+          "depart": "12:30",
+          "return": "14:00",
+          "travel_min": 60
+        }
+      ],
+      "total_travel_time": 206,
+      "overtime_minutes": 0
+    },
+    "constraints_checked": [
+      "C1_each_patient_one_visit",
+      "C2_qualified_workers",
+      "C3_ventilator_for_high_acuity",
+      "C4_correct_worker_count",
+      "C5_no_overlapping_visits",
+      "C6_travel_time_respected",
+      "C7_vehicle_capacity",
+      "C8_routes_start_end_base",
+      "C9_overtime_reported",
+      "C10_relaxation_documented"
+    ],
+    "constraint_proof": {
+      "all_passed": true,
+      "results": {
+        "C1_each_patient_one_visit": true,
+        "C2_qualified_workers": true,
+        "C3_ventilator_for_high_acuity": true,
+        "C4_correct_worker_count": true,
+        "C5_no_overlapping_visits": true,
+        "C6_travel_time_respected": true,
+        "C7_vehicle_capacity": true,
+        "C8_routes_start_end_base": true,
+        "C9_overtime_reported": true,
+        "C10_relaxation_documented": true
+      },
+      "evidence": {
+        "C1": {
+          "visited": [
+            "P3",
+            "P0",
+            "P1",
+            "P2",
+            "P5",
+            "P4"
+          ],
+          "expected": [
+            "P0",
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5"
+          ]
+        },
+        "C9": {
+          "reported_overtime": 0,
+          "independent_overtime": 0
+        }
+      },
+      "failures": []
+    },
+    "verifier_evidence": {
+      "schema_verifier": {
+        "verified": true,
+        "method": "schema_validation",
+        "score": 1.0
+      },
+      "logic_verifier": {
+        "verified": true,
+        "method": "smt_check",
+        "score": 1.0,
+        "num_constraints": 20
+      },
+      "math_verifier": {
+        "verified": true,
+        "method": "numeric_comparison",
+        "score": 1.0,
+        "expected_travel": 206,
+        "reported_travel": 206
+      },
+      "blocked_road_check": {
+        "verified": true,
+        "blockage": "P2<->P5 +20min"
+      }
+    },
+    "memory_reuse": {
+      "trajectory_retrieved": true,
+      "re_verified_from_scratch": true,
+      "guidance_used": "solver structure + constraint template",
+      "note": "Memory provided guidance on solver parameters and constraint structure. All constraints were re-verified independently \u2014 no cached results were trusted without verification."
+    }
+  },
+  "invalid_schedule_rejected": {
+    "description": "Intentionally invalid schedule: P0 assigned non-ventilator worker, P1 not visited, P2 has 1 worker (needs 2), P0 visited twice, W0 has overlapping visits.",
+    "rejected": true,
+    "failed_constraints": [
+      "C1_each_patient_one_visit",
+      "C2_qualified_workers",
+      "C3_ventilator_for_high_acuity",
+      "C4_correct_worker_count",
+      "C5_no_overlapping_visits"
+    ],
+    "failure_details": [
+      "C1: not every patient visited exactly once",
+      "C2: some worker lacks required certification",
+      "C3: high-acuity patient missing ventilator worker",
+      "C4: wrong number of workers for a visit",
+      "C5: worker has overlapping visits"
+    ]
+  },
+  "solver_code": "\"\"\"Disaster-response logistics solver \u2014 self-contained, stdlib only.\"\"\"\nfrom dataclasses import dataclass, field\nfrom typing import List, Dict, Tuple, Optional\n\n\n@dataclass\nclass Worker:\n    id: str\n    certifications: List[str]\n    shift_start: int   # minutes from 08:00\n    shift_end: int\n\n\n@dataclass\nclass Patient:\n    id: str\n    acuity: str            # \"high\" or \"standard\"\n    required_certs: List[str]\n    visit_duration: int    # minutes\n    tw_start: int          # time-window start (minutes from 08:00)\n    tw_end: int\n    workers_needed: int\n    location: int          # index into travel matrix\n\n\n@dataclass\nclass Visit:\n    patient_id: str\n    worker_ids: List[str]\n    start_time: int\n    end_time: int\n    vehicle_id: str = \"\"\n\n\n@dataclass\nclass VehicleRoute:\n    vehicle_id: str\n    stops: List[str]          # patient ids in order\n    worker_ids: List[str]     # distinct workers on this route\n    departure_time: int\n    return_time: int\n    travel_time: int\n\n\n@dataclass\nclass Schedule:\n    visits: List[Visit] = field(default_factory=list)\n    vehicle_routes: List[VehicleRoute] = field(default_factory=list)\n    total_travel_time: int = 0\n    overtime_minutes: int = 0\n    constraints_checked: List[str] = field(default_factory=list)\n    constraint_results: Dict[str, bool] = field(default_factory=dict)\n    relaxed_constraints: List[str] = field(default_factory=list)\n\n    def to_dict(self) -> dict:\n        return {\n            \"visits\": [\n                {\"patient_id\": v.patient_id, \"worker_ids\": v.worker_ids,\n                 \"start_time\": v.start_time, \"end_time\": v.end_time,\n                 \"vehicle_id\": v.vehicle_id}\n                for v in self.visits\n            ],\n            \"vehicle_routes\": [\n                {\"vehicle_id\": r.vehicle_id, \"stops\": r.stops,\n                 \"worker_ids\": r.worker_ids,\n                 \"departure_time\": r.departure_time,\n                 \"return_time\": r.return_time,\n                 \"travel_time\": r.travel_time}\n                for r in self.vehicle_routes\n            ],\n            \"total_travel_time\": self.total_travel_time,\n            \"overtime_minutes\": self.overtime_minutes,\n            \"constraints_checked\": self.constraints_checked,\n            \"constraint_results\": self.constraint_results,\n            \"relaxed_constraints\": self.relaxed_constraints,\n        }\n\n\n@dataclass\nclass LogisticsProblem:\n    workers: List[Worker]\n    patients: List[Patient]\n    vehicles: List[str]\n    vehicle_capacity: int\n    travel_matrix: List[List[int]]\n    base_location: int\n    operation_window_start: int\n    operation_window_end: int\n    road_blockages: Dict[Tuple[int, int], int] = field(default_factory=dict)\n\n\nclass LogisticsSolver:\n    \"\"\"Greedy heuristic solver for the disaster-response logistics problem.\"\"\"\n\n    def __init__(self, problem: LogisticsProblem):\n        self.p = problem\n        self.worker_busy: Dict[str, List[Tuple[int, int]]] = {\n            w.id: [] for w in problem.workers\n        }\n\n    def travel_time(self, loc_a: int, loc_b: int) -> int:\n        \"\"\"Travel time between two locations, accounting for road blockages.\"\"\"\n        base = self.p.travel_matrix[loc_a][loc_b]\n        extra = self.p.road_blockages.get((loc_a, loc_b), 0)\n        return base + extra\n\n    def solve(self) -> Schedule:\n        # Sort: high-acuity first, then earliest time window\n        patients = sorted(\n            self.p.patients,\n            key=lambda p: (p.acuity != \"high\", p.tw_start),\n        )\n\n        visits: List[Visit] = []\n        for patient in patients:\n            visit = self._assign_visit(patient)\n            if visit:\n                visits.append(visit)\n\n        visits.sort(key=lambda v: v.start_time)\n        routes = self._build_routes(visits)\n        total_travel = sum(r.travel_time for r in routes)\n        overtime = self._compute_overtime(visits)\n\n        return Schedule(\n            visits=visits,\n            vehicle_routes=routes,\n            total_travel_time=total_travel,\n            overtime_minutes=overtime,\n        )\n\n    def _assign_visit(self, patient: Patient) -> Optional[Visit]:\n        # Find qualified workers\n        qualified = [\n            w for w in self.p.workers\n            if all(c in w.certifications for c in patient.required_certs)\n        ]\n        qualified.sort(key=lambda w: (len(self.worker_busy[w.id]), w.shift_end))\n\n        # Pass 1: try to assign within shift (no overtime)\n        for t in range(patient.tw_start,\n                       patient.tw_end - patient.visit_duration + 1, 5):\n            assigned: List[Worker] = []\n            for w in qualified:\n                if len(assigned) >= patient.workers_needed:\n                    break\n                if self._worker_available(w, t, t + patient.visit_duration):\n                    assigned.append(w)\n            if len(assigned) >= patient.workers_needed:\n                end = t + patient.visit_duration\n                for w in assigned:\n                    self.worker_busy[w.id].append((t, end))\n                return Visit(\n                    patient_id=patient.id,\n                    worker_ids=[w.id for w in assigned],\n                    start_time=t,\n                    end_time=end,\n                )\n\n        # Pass 2: allow overtime if no within-shift assignment found\n        for t in range(patient.tw_start,\n                       patient.tw_end - patient.visit_duration + 1, 5):\n            assigned: List[Worker] = []\n            for w in qualified:\n                if len(assigned) >= patient.workers_needed:\n                    break\n                if self._worker_available_overtime(w, t,\n                                                    t + patient.visit_duration):\n                    assigned.append(w)\n            if len(assigned) >= patient.workers_needed:\n                end = t + patient.visit_duration\n                for w in assigned:\n                    self.worker_busy[w.id].append((t, end))\n                return Visit(\n                    patient_id=patient.id,\n                    worker_ids=[w.id for w in assigned],\n                    start_time=t,\n                    end_time=end,\n                )\n        return None  # No feasible assignment\n\n    def _worker_available(self, w: Worker, start: int, end: int) -> bool:\n        if start < w.shift_start or end > w.shift_end:\n            return False\n        for s, e in self.worker_busy[w.id]:\n            if not (end <= s or start >= e):\n                return False\n        return True\n\n    def _worker_available_overtime(self, w: Worker,\n                                    start: int, end: int) -> bool:\n        \"\"\"Check availability allowing overtime (skip shift-end check).\"\"\"\n        if start < w.shift_start:\n            return False\n        for s, e in self.worker_busy[w.id]:\n            if not (end <= s or start >= e):\n                return False\n        return True\n\n    def _build_routes(self, visits: List[Visit]) -> List[VehicleRoute]:\n        routes: List[VehicleRoute] = []\n        used: set = set()\n        vi = 0\n\n        # Multi-worker visits get their own vehicle\n        for v in visits:\n            if v.patient_id in used:\n                continue\n            if len(v.worker_ids) >= self.p.vehicle_capacity:\n                used.add(v.patient_id)\n                routes.append(self._make_route(self.p.vehicles[vi], [v]))\n                vi += 1\n\n        # Pair remaining visits by worker overlap + time feasibility\n        remaining = [v for v in visits if v.patient_id not in used]\n        remaining.sort(key=lambda v: v.start_time)\n\n        while remaining:\n            v = remaining.pop(0)\n            used.add(v.patient_id)\n            group = [v]\n            workers = set(v.worker_ids)\n\n            for other in remaining[:]:\n                combined = workers | set(other.worker_ids)\n                if (len(combined) <= self.p.vehicle_capacity\n                        and self._route_feasible(group + [other])):\n                    group.append(other)\n                    workers = combined\n                    remaining.remove(other)\n                    used.add(other.patient_id)\n                    break\n\n            routes.append(self._make_route(self.p.vehicles[vi], group))\n            vi += 1\n\n        # Assign vehicle IDs back to visits\n        for r in routes:\n            for v in visits:\n                if v.patient_id in r.stops:\n                    v.vehicle_id = r.vehicle_id\n\n        return routes\n\n    def _route_feasible(self, group: List[Visit]) -> bool:\n        sv = sorted(group, key=lambda v: v.start_time)\n        for i in range(len(sv) - 1):\n            p1 = next(p for p in self.p.patients if p.id == sv[i].patient_id)\n            p2 = next(p for p in self.p.patients if p.id == sv[i + 1].patient_id)\n            travel = self.travel_time(p1.location, p2.location)\n            if sv[i].end_time + travel > sv[i + 1].start_time:\n                return False\n        return True\n\n    def _make_route(self, vid: str, group: List[Visit]) -> VehicleRoute:\n        sv = sorted(group, key=lambda v: v.start_time)\n        stops = [v.patient_id for v in sv]\n        workers = list(set(w for v in sv for w in v.worker_ids))\n\n        travel = 0\n        prev = self.p.base_location\n        for v in sv:\n            p = next(p for p in self.p.patients if p.id == v.patient_id)\n            travel += self.travel_time(prev, p.location)\n            prev = p.location\n        travel += self.travel_time(prev, self.p.base_location)\n\n        first_p = next(p for p in self.p.patients if p.id == sv[0].patient_id)\n        last_p = next(p for p in self.p.patients if p.id == sv[-1].patient_id)\n        depart = sv[0].start_time - self.travel_time(\n            self.p.base_location, first_p.location)\n        ret = sv[-1].end_time + self.travel_time(\n            last_p.location, self.p.base_location)\n\n        return VehicleRoute(\n            vehicle_id=vid, stops=stops, worker_ids=workers,\n            departure_time=depart, return_time=ret, travel_time=travel,\n        )\n\n    def _compute_overtime(self, visits: List[Visit]) -> int:\n        total = 0\n        for w in self.p.workers:\n            wv = [v for v in visits if w.id in v.worker_ids]\n            if wv:\n                last = max(v.end_time for v in wv)\n                if last > w.shift_end:\n                    total += last - w.shift_end\n        return total\n",
+  "unit_tests": "\n# Unit tests for the logistics solver \u2014 run in sandbox by CodeVerifier\nimport sys\n\n# \u2500\u2500 Test 1: solver produces a valid schedule for a small problem \u2500\u2500\nproblem = LogisticsProblem(\n    workers=[\n        Worker(\"W0\", [\"ventilator\", \"general\"], 0, 480),\n        Worker(\"W1\", [\"ventilator\", \"general\"], 0, 480),\n        Worker(\"W2\", [\"general\"], 0, 360),\n        Worker(\"W3\", [\"general\"], 60, 540),\n    ],\n    patients=[\n        Patient(\"P0\", \"high\", [\"ventilator\"], 30, 60, 180, 1, 1),\n        Patient(\"P1\", \"standard\", [\"general\"], 20, 10, 120, 1, 2),\n        Patient(\"P2\", \"standard\", [\"general\"], 45, 120, 240, 2, 3),\n    ],\n    vehicles=[\"V0\", \"V1\", \"V2\"],\n    vehicle_capacity=2,\n    travel_matrix=[\n        [0, 15, 10, 25],\n        [15, 0, 10, 20],\n        [10, 10, 0, 20],\n        [25, 20, 20, 0],\n    ],\n    base_location=0,\n    operation_window_start=0,\n    operation_window_end=600,\n)\n\nsolver = LogisticsSolver(problem)\nschedule = solver.solve()\n\n# All patients visited\nassert len(schedule.visits) == 3, f\"Expected 3 visits, got {len(schedule.visits)}\"\n\n# High-acuity patient has ventilator worker\np0_visit = next(v for v in schedule.visits if v.patient_id == \"P0\")\nw0 = next(w for w in problem.workers if w.id == p0_visit.worker_ids[0])\nassert \"ventilator\" in w0.certifications, \"P0 needs ventilator worker\"\n\n# P2 has 2 workers\np2_visit = next(v for v in schedule.visits if v.patient_id == \"P2\")\nassert len(p2_visit.worker_ids) == 2, f\"P2 needs 2 workers, got {len(p2_visit.worker_ids)}\"\n\n# No overlapping visits for any worker\nfor w in problem.workers:\n    wv = sorted([v for v in schedule.visits if w.id in v.worker_ids],\n                key=lambda v: v.start_time)\n    for i in range(len(wv) - 1):\n        assert wv[i].end_time <= wv[i + 1].start_time, \\\n            f\"Worker {w.id} has overlapping visits\"\n\n# Vehicle capacity respected\nfor r in schedule.vehicle_routes:\n    assert len(r.worker_ids) <= problem.vehicle_capacity, \\\n        f\"Vehicle {r.vehicle_id} over capacity\"\n\n# Total travel time > 0\nassert schedule.total_travel_time > 0, \"Travel time should be positive\"\n\n# \u2500\u2500 Test 2: road blockage increases travel time \u2500\u2500\nproblem2 = LogisticsProblem(\n    workers=[Worker(\"W0\", [\"general\"], 0, 480)],\n    patients=[Patient(\"P0\", \"standard\", [\"general\"], 10, 0, 120, 1, 1)],\n    vehicles=[\"V0\"],\n    vehicle_capacity=2,\n    travel_matrix=[[0, 15], [15, 0]],\n    base_location=0,\n    operation_window_start=0,\n    operation_window_end=600,\n    road_blockages={(0, 1): 20},\n)\nsolver2 = LogisticsSolver(problem2)\nassert solver2.travel_time(0, 1) == 35, \\\n    f\"Blocked road: expected 35, got {solver2.travel_time(0, 1)}\"\nassert solver2.travel_time(1, 0) == 15, \\\n    f\"Unblocked direction: expected 15, got {solver2.travel_time(1, 0)}\"\n\n# \u2500\u2500 Test 3: overtime calculation \u2500\u2500\nproblem3 = LogisticsProblem(\n    workers=[Worker(\"W0\", [\"general\"], 0, 100)],\n    patients=[Patient(\"P0\", \"standard\", [\"general\"], 30, 80, 200, 1, 1)],\n    vehicles=[\"V0\"],\n    vehicle_capacity=2,\n    travel_matrix=[[0, 10], [10, 0]],\n    base_location=0,\n    operation_window_start=0,\n    operation_window_end=600,\n)\nsolver3 = LogisticsSolver(problem3)\nsched3 = solver3.solve()\n# Visit starts at 80 (earliest in tw), ends at 110. Shift ends at 100.\n# Overtime = 110 - 100 = 10\nassert sched3.overtime_minutes == 10, \\\n    f\"Expected overtime 10, got {sched3.overtime_minutes}\"\n\nprint(\"All unit tests passed\")\n",
+  "acceptance_criteria": {
+    "1_json_parses": true,
+    "2_solver_runs": true,
+    "3_unit_tests_pass": true,
+    "4_invalid_rejected": true,
+    "5_verifier_independent": true,
+    "6_no_success_without_evidence": true,
+    "7_memory_stores_trajectory": true,
+    "8_p2_reuses_memory_re_verifies": true
+  },
+  "summary": {
+    "all_acceptance_criteria_met": true,
+    "problem1_all_verifiers_passed": true,
+    "problem2_all_verifiers_passed": true,
+    "memory_reused_and_re_verified": true,
+    "invalid_schedule_correctly_rejected": true
+  }
+}

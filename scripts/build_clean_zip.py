@@ -142,6 +142,14 @@ def _discover_root_py_modules() -> list:
 
 INCLUDE_FILES = _discover_root_py_modules() + _INCLUDE_NONPY_FILES
 
+# Root-level files to EXCLUDE from the release ZIP only (proof bundle
+# still includes them). These are demo/proof artifacts that are not part
+# of the clean source release. gate_results/ is already handled
+# separately by EXCLUDE_PATTERNS + include_gate_results.
+RELEASE_ONLY_EXCLUDE = {
+    "demo_logistics.py",  # capstone verifier-pipeline demo (proof bundle only)
+}
+
 # Patterns to EXCLUDE from the staging dir (runtime/build junk).
 # - __pycache__, .pyc, .pyo, .pytest_cache: Python runtime caches
 # - target, vendor: Rust/Cargo build artifacts (can be multi-GB)
@@ -339,6 +347,10 @@ def main() -> int:
 
         # Copy included files
         for f in INCLUDE_FILES:
+            # Release ZIP excludes proof-only demo files (e.g.
+            # demo_logistics.py). The proof bundle includes them.
+            if mode != "proof-bundle" and f in RELEASE_ONLY_EXCLUDE:
+                continue
             src = os.path.join(PROJECT_ROOT, f)
             if os.path.isfile(src):
                 shutil.copy2(src, os.path.join(staging, f))

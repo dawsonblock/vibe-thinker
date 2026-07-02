@@ -1,0 +1,51 @@
+# Dev container for vibe-thinker — full demo deps, no GPU.
+#
+# This image provides a self-contained development environment with all
+# optional extras (except models/nli/rust which need GPU or large
+# downloads). Devs run `docker compose --profile dev up` and get a
+# shell with everything installed.
+#
+# Usage:
+#   docker build -t vibe-thinker-dev -f Dockerfile.dev .
+#   docker run -it --rm -v $(pwd):/app vibe-thinker-dev bash
+#   # Or via docker compose:
+#   docker compose --profile dev up dev
+
+FROM python:3.12-slim
+
+# System deps for sandbox + federation tests
+RUN apt-get update -qq && \
+    apt-get install -y -qq --no-install-recommends \
+        build-essential docker.io curl git ca-certificates \
+        iptables iproute2 && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy project files
+COPY pyproject.toml requirements*.txt ./
+COPY verifiers/ verifiers/
+COPY sandbox/ sandbox/
+COPY web/ web/
+COPY scripts/ scripts/
+COPY tests/ tests/
+COPY docs/ docs/
+COPY *.py ./
+COPY *.md ./
+COPY *.yml ./
+COPY *.yaml ./
+COPY .env.example ./
+
+# Install all demo deps (NOT models/nli/rust — too heavy for dev)
+RUN python -m pip install --upgrade pip setuptools wheel && \
+    python -m pip install -e ".[dev,test,web,federation,sandbox,logic,embeddings]"
+
+# Non-root user for safety
+RUN useradd -m -u 1000 dev && chown -R dev:dev /app
+USER dev
+
+ENV PYTHONPATH=/app
+ENV VIBE_THINKER_LOG_LEVEL=INFO
+
+# Default: start a shell
+CMD ["bash"]

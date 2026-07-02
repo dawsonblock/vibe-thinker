@@ -633,6 +633,10 @@ class CLRResultCache:
         self._save_lock = threading.Lock()
         # Phase 5: prevent concurrent save races
 
+        # Runtime metrics: cache hit/miss counters
+        self._hits = 0
+        self._misses = 0
+
         self._load()
 
     # ----------------------- persistence ----------------------- #
@@ -667,6 +671,38 @@ class CLRResultCache:
 
     # ----------------------- lookup ----------------------- #
     def lookup(
+        self,
+        problem: str,
+        allow_weak_cache: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        """Look up a cached CLR result for ``problem``.
+
+        Returns a dict with the cached result if a trustworthy match is
+        found, else None. See module docstring for trust model.
+        """
+        result = self._lookup_inner(problem, allow_weak_cache)
+        # Track cache hit/miss for metrics
+        if result is not None:
+            self._hits += 1
+        else:
+            self._misses += 1
+        return result
+
+    def hit_rate(self) -> float:
+        """Return cache hit rate (0.0–1.0)."""
+        total = self._hits + self._misses
+        return self._hits / total if total > 0 else 0.0
+
+    def cache_stats(self) -> Dict[str, Any]:
+        """Return cache statistics dict."""
+        return {
+            "hits": self._hits,
+            "misses": self._misses,
+            "hit_rate": self.hit_rate(),
+            "entries": len(self.entries),
+        }
+
+    def _lookup_inner(
         self,
         problem: str,
         allow_weak_cache: bool = False,

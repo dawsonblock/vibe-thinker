@@ -1,5 +1,53 @@
 # Changelog
 
+## v0.4.7a0 — discipline + automation pass
+
+No new features. All changes are CI, metrics, security, and dev-experience
+infrastructure — the discipline work the brutal snapshot demanded.
+
+### CI automation
+- `.github/workflows/release.yml`: locks the two-artifact release workflow.
+  Builds both ZIPs, runs hygiene tests, verifies gate_results split,
+  self-tests the release ZIP, generates checksums, checks version drift,
+  auto-tags on main push.
+- `.github/workflows/gate-matrix.yml`: full gate matrix in CI (core, local,
+  docker, federation, embeddings, compose, demo, bandit, trivy). Runs on
+  PRs, nightly, and manual dispatch.
+
+### Runtime metrics (metrics.py)
+- New `metrics.py` module: thread-safe counters, timings, tagged metrics,
+  CSV export, JSON snapshot, context-manager timer.
+- `CLRResultCache`: hit/miss counters + `hit_rate()` + `cache_stats()`.
+- `VerificationResult`: `duration_ms` field added.
+- `hybrid_orchestrator.py`: `_run_clr_with_cache` instruments cache
+  hit/miss, CLR phase latency, verifier pass/fail by method.
+- `tests/test_runtime_metrics.py`: 28 tests covering all metrics paths.
+
+### Security
+- `SECURITY.md`: full threat model documenting 6 threat surfaces
+  (sandbox, SNI proxy, web API, parser injection, supply chain, audit log),
+  mitigations in place, and known gaps.
+- `tests/test_fuzz_parsers.py`: 8 Hypothesis-based fuzz tests for
+  format_enforcer, network_allowlist, math_verifier, tool_callbacks.
+- Bandit + Trivy scanning added to gate-matrix.yml CI workflow.
+
+### Dev experience
+- `Makefile`: 25 targets (make test, make dev, make release, etc.).
+- `Dockerfile.dev`: dev container with all demo deps pre-installed.
+- `docker-compose.yml`: `--profile dev` starts redis + sni-proxy + dev shell.
+
+### Capstone demo
+- `demo_logistics.py`: positioned correctly as verifier-pipeline toy demo,
+  NOT production scheduling. Header + README updated.
+- `tests/test_demo_logistics.py`: 8 regression tests.
+- `tests/test_release_zip_hygiene.py`: 3 new checks enforcing
+  demo_logistics.py is proof-bundle-only.
+- `scripts/build_clean_zip.py`: `RELEASE_ONLY_EXCLUDE` set excludes
+  proof-only demos from the clean release ZIP.
+
+### Version
+- Bumped from v0.4.6a9 to v0.4.7a0.
+
 ## v0.4.6a9 (build 46)
 
 Demo hardening pass — addresses all findings from the build-45 and
