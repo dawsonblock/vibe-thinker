@@ -196,6 +196,7 @@ include = [
 "sandbox" = [
     "entrypoint.sh",
     "Dockerfile",
+    "python-sandbox-seccomp.json",
 ]
 "docker" = [
     "*",

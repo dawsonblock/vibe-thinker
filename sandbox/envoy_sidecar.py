@@ -417,10 +417,21 @@ def launch_envoy(
     """
     if use_docker and _is_docker_available():
         # Launch Envoy via Docker — no host install needed.
+        # Hardened with the same flags as the sandbox containers: read-only
+        # root, no capabilities, no new privileges, non-root user, PID/memory
+        # limits, tmpfs for /tmp. Envoy needs to bind to port 8888 (>1024,
+        # so non-root is fine) and read the mounted config.
         cmd = [
             "docker", "run", "--rm",
             "--name", "vibe-envoy-sidecar",
             "--network", "host",
+            "--read-only",
+            "--security-opt", "no-new-privileges",
+            "--cap-drop", "ALL",
+            "--user", "1000:1000",
+            "--pids-limit", "64",
+            "--memory", "128m",
+            "--tmpfs", "/tmp:rw,size=10m",
             "-v", f"{os.path.abspath(config_path)}:/etc/envoy/envoy.yaml:ro",
             docker_image,
             "-c", "/etc/envoy/envoy.yaml",

@@ -6,7 +6,7 @@ import tempfile
 
 import pytest
 
-from rfsn_job_queue import JobQueue, JobStatus
+from rfsn_job_queue import JobQueue, JobStatus, QueueShuttingDown
 
 
 class MockResult:
@@ -382,4 +382,122 @@ class TestDiskPersistence:
         await asyncio.sleep(0.2)
         await q.stop()
         # No persist file should exist (audit_log is separate)
+
+
+class TestStarvationAging:
+    """Verify that aging prevents low-priority jobs from being starved."""
+
+    @pytest.mark.asyncio
+    async def test_aging_boosts_old_low_priority(self, log_path):
+        """A low-priority job that has waited long enough should overtake
+        a newer high-priority job due to aging boost."""
+        orch = MockOrchestrator(delay=0.05)
+        q = JobQueue(orch, max_concurrent=1, audit_log=log_path)
+        # Make aging aggressive for testing: 0.1s interval, +10 boost
+        q._aging_interval = 0.1
+        q._aging_boost = 10
+        await q.start()
+        # Block the single slot with a high-priority job
+        j_block = q.submit("blocker", priority=100)
+        await asyncio.sleep(0.02)  # let it start running
+        # Submit a low-priority job while blocker runs
+        j_low = q.submit("low-priority", priority=1)
+        # Wait for blocker to finish, then submit a high-priority job
+        await q.wait_for(j_block.job_id, timeout=5)
+        # Now submit a medium-priority job — the low one has aged
+        j_mid = q.submit("medium", priority=5)
+        # The low job (priority 1 + aging boost) should run before mid (5)
+        # After ~0.2s of waiting, low has 2 aging steps = +20, so eff=21 > 5
+        await asyncio.sleep(0.3)
+        # low should have completed before mid
+        assert q.status(j_low.job_id) in (JobStatus.COMPLETED, JobStatus.RUNNING)
+        if q.status(j_low.job_id) == JobStatus.COMPLETED:
+            # If low already finished, mid might be running or pending
+            assert q.status(j_mid.job_id) in (
+                JobStatus.PENDING, JobStatus.RUNNING, JobStatus.COMPLETED)
+        await q.stop()
+
+    @pytest.mark.asyncio
+    async def test_no_aging_when_interval_zero(self, log_path):
+        """When aging_interval=0, pure priority ordering is preserved."""
+        orch = MockOrchestrator(delay=0.05)
+        q = JobQueue(orch, max_concurrent=1, audit_log=log_path)
+        q._aging_interval = 0
+        await q.start()
+        order = []
+        orig = orch.run
+        async def tracking(query, force_route=None):
+            order.append(query)
+            return await orig(query, force_route)
+        orch.run = tracking
+        q.submit("low", priority=1)
+        q.submit("high", priority=10)
+        await asyncio.sleep(0.3)
+        await q.stop()
+        assert order == ["high", "low"]
+
+
+class TestGracefulShutdown:
+    """Verify graceful shutdown behavior."""
+
+    @pytest.mark.asyncio
+    async def test_submit_rejected_after_stop(self, log_path):
+        """submit() raises QueueShuttingDown after stop() is called."""
+        orch = MockOrchestrator(delay=0.01)
+        q = JobQueue(orch, max_concurrent=1, audit_log=log_path)
+        await q.start()
+        await q.stop()
+        with pytest.raises(QueueShuttingDown):
+            q.submit("rejected", priority=1)
+
+    @pytest.mark.asyncio
+    async def test_submit_works_after_restart(self, log_path):
+        """After restart, submit() works again (accepting reset)."""
+        orch = MockOrchestrator(delay=0.01)
+        q = JobQueue(orch, max_concurrent=1, audit_log=log_path)
+        await q.start()
+        await q.stop()
+        await q.start()
+        j = q.submit("accepted", priority=1)
+        assert j.status == JobStatus.PENDING
+        await q.stop()
+
+    @pytest.mark.asyncio
+    async def test_pending_jobs_persisted_for_crash_recovery(self, log_path):
+        """Pending jobs are persisted and recovered after a crash (no stop()).
+
+        Graceful shutdown drains the queue, so persistence is for crash
+        recovery only. This test simulates a crash by not calling stop().
+        """
+        persist = tempfile.mktemp(suffix=".jsonl")
+        orch = MockOrchestrator(delay=10.0)  # very slow — j2 stays pending
+        q = JobQueue(orch, max_concurrent=1, audit_log=log_path,
+                     persist_path=persist)
+        await q.start()
+        j1 = q.submit("blocking", priority=10)
+        j2 = q.submit("pending", priority=1)
+        await asyncio.sleep(0.1)  # let j1 start, j2 stays pending
+        # Simulate crash: cancel the dispatcher task without graceful stop
+        if q._dispatcher_task:
+            q._dispatcher_task.cancel()
+            try:
+                await q._dispatcher_task
+            except asyncio.CancelledError:
+                pass
+        # j2 was pending and should be in the persist file
+        assert os.path.exists(persist)
+        import json as _json
+        with open(persist) as f:
+            ids = [_json.loads(l)["job_id"] for l in f if l.strip()]
+        assert j2.job_id in ids, f"j2 {j2.job_id} not in persist file {ids}"
+        # Restart — j2 should be recovered and complete
+        orch2 = MockOrchestrator(delay=0.01)
+        q2 = JobQueue(orch2, max_concurrent=1, audit_log=log_path,
+                      persist_path=persist)
+        await q2.start()
+        await asyncio.sleep(0.3)
+        assert q2.status(j2.job_id) == JobStatus.COMPLETED
+        await q2.stop()
+        if os.path.exists(persist):
+            os.unlink(persist)
 

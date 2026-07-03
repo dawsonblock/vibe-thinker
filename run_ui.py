@@ -17,7 +17,8 @@ Options are passed through to the orchestrator. Common ones:
   --port PORT            UI server port (default: 8000)
   --host HOST            UI bind address (default: 127.0.0.1)
   --redis-url URL        Redis URL for HA WebSocket fan-out
-  --api-key KEY          Require X-API-Key header on all HTTP requests
+  --api-key KEY          API key for X-API-Key auth (default: auto-generated)
+  --no-api-key           Disable API key auth (dev mode — NOT for production)
   --allowed-origins ORIGINS  Comma-separated CORS origins (default: localhost)
   --rate-limit-per-minute N   Max requests per IP per minute (0 = disabled)
   --max-request-body-bytes N  Max request body size in bytes (0 = disabled)
@@ -53,7 +54,9 @@ def _build_ui_parser() -> argparse.ArgumentParser:
                    help="Redis URL for HA WebSocket fan-out")
     p.add_argument("--api-key",
                    default=os.environ.get("VIBE_THINKER_API_KEY", ""),
-                   help="Require X-API-Key header on all HTTP requests")
+                   help="API key for X-API-Key auth (default: enabled, set via env or flag)")
+    p.add_argument("--no-api-key", action="store_true",
+                   help="Disable API key authentication (dev mode — NOT for production)")
     p.add_argument("--allowed-origins",
                    default=os.environ.get("VIBE_UI_ALLOWED_ORIGINS", ""),
                    help="Comma-separated CORS origins (default: localhost)")
@@ -135,7 +138,21 @@ def main():
     import uvicorn
 
     # Resolve security options for the web layer.
-    api_key = ui_opts.api_key or None
+    # API key auth is ON by default. It is disabled only by --no-api-key.
+    # Precedence: --no-api-key (disable) > --api-key > env var > generated default.
+    if ui_opts.no_api_key:
+        api_key = None
+        print("[UI] WARNING: API key authentication DISABLED via --no-api-key "
+              "(dev mode — do not use in production)")
+    else:
+        api_key = ui_opts.api_key or os.environ.get("VIBE_THINKER_API_KEY")
+        if not api_key:
+            # Auto-generate a per-session key so the UI is never open by default.
+            import secrets as _secrets
+            api_key = _secrets.token_hex(16)
+            print(f"[UI] API key authentication enabled (auto-generated key: {api_key})")
+            print(f"[UI]   Pass --api-key <key> or set VIBE_THINKER_API_KEY to use a fixed key.")
+            print(f"[UI]   Use --no-api-key to disable auth (dev mode only).")
     allowed_origins = (
         [o.strip() for o in ui_opts.allowed_origins.split(",") if o.strip()]
         if ui_opts.allowed_origins else None
@@ -153,8 +170,10 @@ def main():
     )
     if ui_opts.redis_url:
         print(f"[UI] HA WebSocket fan-out enabled: Redis Pub/Sub ({ui_opts.redis_url})")
-    if api_key:
-        print("[UI] API key authentication enabled")
+    if api_key and not ui_opts.no_api_key:
+        # Only print if we haven't already printed the auto-generated key above
+        if ui_opts.api_key or os.environ.get("VIBE_THINKER_API_KEY"):
+            print("[UI] API key authentication enabled")
     if rate_limit:
         print(f"[UI] Rate limiting enabled: {rate_limit} req/min per IP")
     if max_body:

@@ -342,6 +342,13 @@ class TestDockerSandboxNetworkModeWiring:
         assert "--pids-limit" in gw_cmd, "Gateway must use --pids-limit"
         assert "--memory" in gw_cmd, "Gateway must use --memory"
         assert "--tmpfs" in gw_cmd, "Gateway must use --tmpfs"
+        # Verify seccomp profile is applied (if the profile file exists).
+        # The seccomp arg is fail-open: only present when the profile file
+        # is on disk. In the test env (source checkout) it should be present.
+        seccomp_args = [gw_cmd[i + 1] for i, a in enumerate(gw_cmd)
+                        if a == "--security-opt" and "seccomp" in gw_cmd[i + 1]]
+        assert len(seccomp_args) >= 1, (
+            "Gateway must apply seccomp profile via --security-opt seccomp=...")
 
 
 class TestBlockedIpRanges:
@@ -1158,3 +1165,72 @@ class TestDockerSandboxExecutorGatewayIntegration:
         finally:
             await executor.cleanup()
             self._cleanup_gateway_network()
+
+
+class TestSeccompProfile:
+    """Verify the seccomp profile is valid JSON and applied to docker run commands.
+
+    These are metadata/static tests — they don't require Docker to be running.
+    They verify the profile file exists, is valid JSON, and is referenced in
+    the docker run command construction.
+    """
+
+    def test_seccomp_profile_exists(self):
+        """The seccomp profile JSON file must exist in the sandbox directory."""
+        import os
+        profile = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "sandbox", "python-sandbox-seccomp.json",
+        )
+        assert os.path.isfile(profile), f"Seccomp profile not found: {profile}"
+
+    def test_seccomp_profile_is_valid_json(self):
+        """The seccomp profile must be valid JSON with the expected structure."""
+        import json
+        import os
+        profile = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "sandbox", "python-sandbox-seccomp.json",
+        )
+        with open(profile) as f:
+            data = json.load(f)
+        assert data["defaultAction"] == "SCMP_ACT_ERRNO", (
+            "Default action must be ERRNO (deny by default)")
+        assert "syscalls" in data, "Must have syscall rules"
+        # Verify dangerous syscalls are NOT in the allow list
+        all_allowed = set()
+        for group in data["syscalls"]:
+            if group.get("action") == "SCMP_ACT_ALLOW":
+                all_allowed.update(group["names"])
+        dangerous = {"ptrace", "mount", "umount", "reboot", "kexec_load",
+                     "bpf", "perf_event_open", "setns", "unshare",
+                     "keyctl", "add_key", "request_key"}
+        blocked = dangerous - all_allowed
+        assert blocked == dangerous, (
+            f"Dangerous syscalls should be blocked but are allowed: {dangerous - blocked}")
+
+    def test_seccomp_arg_helper(self):
+        """The _seccomp_arg() helper returns the correct --security-opt arg."""
+        from sandbox.docker_executor import _seccomp_arg, _SECCOMP_PROFILE
+        import os
+        if os.path.isfile(_SECCOMP_PROFILE):
+            arg = _seccomp_arg()
+            assert len(arg) == 2, f"Expected 2 elements, got {arg}"
+            assert arg[0] == "--security-opt"
+            assert arg[1].startswith("seccomp=")
+            assert arg[1].endswith("python-sandbox-seccomp.json")
+        else:
+            # Fail-open: empty list when profile is missing
+            assert _seccomp_arg() == []
+
+    def test_warm_pool_seccomp_helper(self):
+        """The warm pool executor has its own seccomp helper."""
+        from sandbox.warm_pool_executor import _seccomp_arg, _SECCOMP_PROFILE
+        import os
+        if os.path.isfile(_SECCOMP_PROFILE):
+            arg = _seccomp_arg()
+            assert len(arg) == 2
+            assert arg[0] == "--security-opt"
+            assert "seccomp" in arg[1]
+        else:
+            assert _seccomp_arg() == []

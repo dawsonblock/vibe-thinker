@@ -108,6 +108,29 @@ GATEWAY_NETWORK_NAME = "vibe-thinker-gateway-net"
 GATEWAY_IMAGE = "python:3.12-slim"
 GATEWAY_PORT = 8888
 
+# Seccomp profile for the Python sandbox — restricts the kernel syscall
+# surface beyond Docker's default profile. The profile whitelists syscalls
+# needed by the CPython 3.12 runtime (I/O, memory, threads, signals, sockets)
+# and blocks everything else (ptrace, mount, reboot, kexec, etc.). The path
+# is resolved relative to the repo root so it works from source checkout and
+# from the mounted sandbox/ volume in gateway mode.
+_SECCOMP_PROFILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "sandbox", "python-sandbox-seccomp.json",
+)
+
+
+def _seccomp_arg() -> list:
+    """Return the --security-opt seccomp=... arg, or [] if profile is absent.
+
+    Fail-open: if the profile file is missing (e.g. wheel-only install without
+    data files), we skip the custom seccomp and fall back to Docker's default
+    profile rather than blocking all sandbox execution.
+    """
+    if os.path.isfile(_SECCOMP_PROFILE):
+        return ["--security-opt", f"seccomp={_SECCOMP_PROFILE}"]
+    return []
+
 
 class DockerSandboxExecutor:
     """Execute Python code in a hardened Docker container.
@@ -320,12 +343,15 @@ class DockerSandboxExecutor:
                 "--tmpfs", "/tmp:rw,size=10m",
                 "-v", f"{sandbox_dir}:/app/sandbox:ro",
                 "-w", "/app",
+            ]
+            cmd.extend(_seccomp_arg())
+            cmd.extend([
                 GATEWAY_IMAGE,
                 "python3", "-u", "-m", "sandbox.sni_proxy",
                 "--host", "0.0.0.0",
                 "--port", str(GATEWAY_PORT),
                 "--allowlist", allowlist_str,
-            ]
+            ])
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
@@ -540,6 +566,7 @@ class DockerSandboxExecutor:
                 "--workdir", "/tmp",
                 "--entrypoint", "python3",
             ]
+            cmd.extend(_seccomp_arg())
             # DNS exfiltration fix — inject allow-listed domains
             # via --add-host so the container can route to them without
             # DNS access.
@@ -579,6 +606,7 @@ class DockerSandboxExecutor:
                 "--workdir", "/tmp",
                 "--entrypoint", "python3",
             ]
+            cmd.extend(_seccomp_arg())
             if env:
                 for key, value in env.items():
                     cmd.extend(["--env", f"{key}={value}"])

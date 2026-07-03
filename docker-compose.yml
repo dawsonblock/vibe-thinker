@@ -140,6 +140,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+      - seccomp:./sandbox/python-sandbox-seccomp.json
     user: "1000:1000"
     pids_limit: 64
     mem_limit: 128m

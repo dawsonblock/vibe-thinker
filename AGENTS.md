@@ -115,10 +115,31 @@
   SNI proxy (`sandbox/sni_proxy.py`) as the HTTP/HTTPS CONNECT proxy for the
   sandbox. The `sni-proxy` service is hardened with read-only root filesystem,
   `cap_drop: ALL`, `no-new-privileges`, non-root user `1000:1000`, a 64-process
-  PID limit, 128 MB memory limit, and a 10 MB tmpfs `/tmp`. The Envoy sidecar
+  PID limit, 128 MB memory limit, a 10 MB tmpfs `/tmp`, and a custom seccomp
+  profile (`sandbox/python-sandbox-seccomp.json`). The Envoy sidecar
   (`--envoy-sidecar` / `sandbox/envoy_sidecar.py`) is for standalone
   transparent-routing experiments on the host and is **not** used as the
-  HTTP proxy in compose. Validate with `./scripts/test_compose.sh`.
+  HTTP proxy in compose. It is also hardened with the same flags. Validate
+  with `./scripts/test_compose.sh`.
+- **Seccomp profile**: `sandbox/python-sandbox-seccomp.json` is a
+  whitelist-based seccomp profile for CPython 3.12 sandbox containers.
+  It blocks `ptrace`, `mount`, `reboot`, `kexec`, `bpf`, `perf_event_open`,
+  etc. Applied to all sandbox containers (cold `docker run`, warm pool,
+  gateway, recycle path), the compose `sni-proxy` service, and the Envoy
+  sidecar. Fail-open: if the profile file is missing (wheel-only install
+  without data files), falls back to Docker's default seccomp.
+- **API key auth default-on**: `run_ui.py` and `federation_server.py` now
+  enable API key authentication by default, auto-generating a per-session
+  key if none is provided. Use `--no-api-key` to disable (dev mode only).
+  The library layer (`web_security.configure_security`) is unchanged —
+  callers must still pass `api_key=` explicitly.
+- **Threat model**: `SECURITY.md` documents 7 threat surfaces (sandbox
+  execution, SNI proxy egress, web API, parser injection, supply chain,
+  audit log integrity, federation trust model) with mitigations and known
+  gaps. Read it before changing security-sensitive code.
+- **Job queue aging + shutdown**: `rfsn_job_queue.py` now has starvation
+  aging (effective priority boosted by wait time) and graceful shutdown
+  (`submit()` raises `QueueShuttingDown` after `stop()`).
 - **Wheel packaging**: the wheel now ships `web/static/index.html`,
   `sandbox/entrypoint.sh`, all shell scripts, Docker files, and compose files
   as package/data files. `vibe-thinker-ui` is a console entry point for the web

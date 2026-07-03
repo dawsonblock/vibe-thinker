@@ -59,6 +59,10 @@ class JobStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+class QueueShuttingDown(Exception):
+    """Raised by submit() when the queue is shutting down."""
+
+
 # ====================================================================== #
 # Job
 # ====================================================================== #
@@ -138,15 +142,23 @@ class JobQueue:
             if audit_log else None
         )
 
-        self._pending: List[Job] = []  # kept sorted by priority desc
+        self._pending: List[Job] = []  # kept sorted by effective priority desc
         self._jobs: Dict[str, Job] = {}
         self._events: Dict[str, asyncio.Event] = {}
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._running = False
+        self._accepting = True  # False after stop() — submit() raises
         self._dispatcher_task: Optional[asyncio.Task] = None
         self._wakeup = asyncio.Event()
         self._job_tasks: set = set()  # tracks in-flight job tasks for clean shutdown
         self._job_task_map: Dict[str, asyncio.Task] = {}  # job_id -> task for cancellation
+        # Aging: every AGING_INTERVAL seconds, the effective priority of
+        # waiting jobs is boosted by AGING_BOOST. This prevents low-priority
+        # jobs from being starved indefinitely by a steady stream of
+        # higher-priority jobs. The boost is virtual (computed at dispatch
+        # time from created_at) so it doesn't mutate the job's real priority.
+        self._aging_interval = 30.0  # seconds per boost step
+        self._aging_boost = 1  # priority points per interval
 
     # ----------------------- disk persistence ----------------------- #
     def _persist_job(self, job: Job) -> None:
@@ -233,6 +245,34 @@ class JobQueue:
             return
         self.bitemporal.record(job, event=event, extra=extra)
 
+    def _effective_priority(self, job: Job) -> float:
+        """Priority with aging boost applied.
+
+        effective = job.priority + floor(age_seconds / aging_interval) * aging_boost
+
+        This lets a low-priority job eventually overtake a newer high-priority
+        job that just arrived, preventing indefinite starvation.
+        """
+        if self._aging_interval <= 0 or self._aging_boost <= 0:
+            return float(job.priority)
+        try:
+            created = datetime.fromisoformat(job.created_at)
+        except (ValueError, TypeError):
+            return float(job.priority)
+        now = datetime.now(timezone.utc)
+        age = (now - created).total_seconds()
+        steps = int(age // self._aging_interval)
+        return float(job.priority) + steps * self._aging_boost
+
+    def _insert_pending(self, job: Job) -> None:
+        """Insert into _pending sorted by effective priority (desc), FIFO ties."""
+        eff = self._effective_priority(job)
+        for i, existing in enumerate(self._pending):
+            if eff > self._effective_priority(existing):
+                self._pending.insert(i, job)
+                return
+        self._pending.append(job)
+
     # ----------------------- public API ----------------------- #
     async def start(self) -> None:
         """Start the background dispatcher loop.
@@ -242,21 +282,14 @@ class JobQueue:
         """
         if self._running:
             return
+        self._accepting = True
         # Recover persisted jobs before starting the dispatcher.
         if self.persist_path:
             recovered = self._load_persisted_jobs()
             for job in recovered:
                 self._jobs[job.job_id] = job
                 self._events[job.job_id] = asyncio.Event()
-                # Re-insert into pending queue (sorted by priority)
-                inserted = False
-                for i, existing in enumerate(self._pending):
-                    if job.priority > existing.priority:
-                        self._pending.insert(i, job)
-                        inserted = True
-                        break
-                if not inserted:
-                    self._pending.append(job)
+                self._insert_pending(job)
             if recovered:
                 print(f"[JobQueue] Recovered {len(recovered)} persisted jobs")
                 self._wakeup.set()
@@ -265,7 +298,13 @@ class JobQueue:
         print(f"[JobQueue] Started (max_concurrent={self.max_concurrent})")
 
     async def stop(self) -> None:
-        """Stop the dispatcher. In-flight jobs are allowed to finish."""
+        """Stop the dispatcher. In-flight jobs are allowed to finish.
+
+        New submissions are rejected (submit() raises QueueShuttingDown).
+        Pending jobs remain in the persistence file and are recovered on
+        the next start().
+        """
+        self._accepting = False
         self._running = False
         self._wakeup.set()
         if self._dispatcher_task:
@@ -283,7 +322,12 @@ class JobQueue:
         force_route: Optional[str] = None,
         callback: Optional[Callable[[Any], Any]] = None,
     ) -> Job:
-        """Submit a job. Returns the Job immediately (status=pending)."""
+        """Submit a job. Returns the Job immediately (status=pending).
+
+        Raises QueueShuttingDown if the queue has been stopped.
+        """
+        if not self._accepting:
+            raise QueueShuttingDown("queue is shutting down — no new jobs accepted")
         job = Job(
             query=query,
             priority=priority,
@@ -292,15 +336,7 @@ class JobQueue:
         )
         self._jobs[job.job_id] = job
         self._events[job.job_id] = asyncio.Event()
-        # Insert sorted by priority (desc); stable for equal priorities (FIFO)
-        inserted = False
-        for i, existing in enumerate(self._pending):
-            if job.priority > existing.priority:
-                self._pending.insert(i, job)
-                inserted = True
-                break
-        if not inserted:
-            self._pending.append(job)
+        self._insert_pending(job)
         self._log(job, "submitted")
         self._persist_job(job)
         self._wakeup.set()
@@ -414,6 +450,13 @@ class JobQueue:
             if not self._pending:
                 continue
 
+            # Re-sort by effective priority before popping — aging may have
+            # boosted an old low-priority job above a newer high-priority one.
+            if len(self._pending) > 1:
+                self._pending.sort(
+                    key=lambda j: self._effective_priority(j),
+                    reverse=True,
+                )
             job = self._pending.pop(0)
             # Launch the job, respecting the concurrency limit
             task = asyncio.create_task(self._run_job(job))

@@ -25,11 +25,25 @@ accumulation (file handles, zombie processes).
 """
 
 import asyncio
+import os
 import textwrap
 import time
 from typing import Any, Dict, List, Optional
 
 from sandbox.base import ExecutionResult, SandboxExecutor
+
+# Seccomp profile path — shared with DockerSandboxExecutor.
+_SECCOMP_PROFILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "sandbox", "python-sandbox-seccomp.json",
+)
+
+
+def _seccomp_arg() -> list:
+    """Return the --security-opt seccomp=... arg, or [] if profile is absent."""
+    if os.path.isfile(_SECCOMP_PROFILE):
+        return ["--security-opt", f"seccomp={_SECCOMP_PROFILE}"]
+    return []
 
 
 class WarmDockerPool:
@@ -114,6 +128,7 @@ class WarmDockerPool:
                 "--tmpfs", "/tmp:rw,size=10m",
                 "--workdir", "/tmp",
             ]
+            cmd.extend(_seccomp_arg())
             if self._proxy_egress:
                 cmd.extend(["-e", f"HTTP_PROXY=http://{self._proxy_egress}"])
                 cmd.extend(["-e", f"HTTPS_PROXY=http://{self._proxy_egress}"])
@@ -234,8 +249,9 @@ class WarmDockerPool:
             "--pids-limit", "64",
             "--tmpfs", "/tmp:rw,size=10m",
             "--workdir", "/tmp",
-            self.image, "sleep", "3600",
         ]
+        cmd.extend(_seccomp_arg())
+        cmd.extend([self.image, "sleep", "3600"])
         result = await self._run_docker(cmd, timeout=30.0)
         if result.exit_code == 0:
             self._containers[idx] = {"name": name, "uses": 0}

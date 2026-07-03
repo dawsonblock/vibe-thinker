@@ -1255,7 +1255,11 @@ def main():
         "--api-key", default="",
         help="API key for authenticating federation requests. If not set, "
              "checks VIBE_THINKER_API_KEY env var. If neither is set, "
-             "auth is disabled (dev mode only — NOT for production).",
+             "a per-session key is auto-generated (default: ON).",
+    )
+    parser.add_argument(
+        "--no-api-key", action="store_true",
+        help="Disable API key authentication (dev mode — NOT for production).",
     )
     parser.add_argument(
         "--rate-limit", type=int, default=0,
@@ -1270,9 +1274,24 @@ def main():
     redis_url = "" if args.no_redis else (args.redis_url or "").strip()
     state = make_federation_state(redis_url=redis_url)
     backend = "redis" if redis_url else "in-memory"
+
+    # Resolve API key: --no-api-key (disable) > --api-key > env > auto-generated.
+    # Auth is ON by default. This matches run_ui.py's default-on behavior.
+    if args.no_api_key:
+        fed_api_key = None
+        print("[Federation] WARNING: API key auth DISABLED via --no-api-key "
+              "(dev mode — do not use in production)")
+    else:
+        fed_api_key = args.api_key or os.environ.get("VIBE_THINKER_API_KEY")
+        if not fed_api_key:
+            import secrets as _secrets
+            fed_api_key = _secrets.token_hex(16)
+            print(f"[Federation] API key auth enabled (auto-generated: {fed_api_key})")
+            print(f"[Federation]   Use --api-key <key> or VIBE_THINKER_API_KEY for a fixed key.")
+
     app = create_federation_app(
         state=state,
-        api_key=args.api_key or None,
+        api_key=fed_api_key,
         rate_limit_per_minute=args.rate_limit,
         max_request_body_bytes=args.max_body_bytes,
     )
@@ -1285,10 +1304,10 @@ def main():
             "Use --mtls-cert/--mtls-key/--mtls-ca for production.",
             stacklevel=2,
         )
-        if not (args.api_key or os.environ.get("VIBE_THINKER_API_KEY")):
+        if args.no_api_key:
             warnings.warn(
-                "No API key configured — federation endpoints are "
-                "unauthenticated. Set --api-key or VIBE_THINKER_API_KEY.",
+                "API key auth is DISABLED via --no-api-key — federation "
+                "endpoints are unauthenticated. Do NOT use in production.",
                 stacklevel=2,
             )
         print(f"[Federation] Running WITHOUT TLS (dev mode) on {args.host}:{args.port}")

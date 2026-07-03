@@ -24,12 +24,33 @@ infrastructure — the discipline work the brutal snapshot demanded.
 - `tests/test_runtime_metrics.py`: 28 tests covering all metrics paths.
 
 ### Security
-- `SECURITY.md`: full threat model documenting 6 threat surfaces
-  (sandbox, SNI proxy, web API, parser injection, supply chain, audit log),
-  mitigations in place, and known gaps.
+- `SECURITY.md`: full threat model documenting 7 threat surfaces
+  (sandbox, SNI proxy, web API, parser injection, supply chain, audit log,
+  federation trust model), mitigations in place, and known gaps.
 - `tests/test_fuzz_parsers.py`: 8 Hypothesis-based fuzz tests for
   format_enforcer, network_allowlist, math_verifier, tool_callbacks.
 - Bandit + Trivy scanning added to gate-matrix.yml CI workflow.
+- **Seccomp profile** (`sandbox/python-sandbox-seccomp.json`): whitelist-based
+  kernel syscall filter for CPython 3.12 sandbox containers. Blocks ptrace,
+  mount, reboot, kexec, bpf, perf_event_open, etc. Applied to all sandbox
+  containers (cold + warm pool + gateway), the compose sni-proxy service, and
+  the Envoy sidecar. Fail-open if profile file is missing.
+- **API key auth default-on**: `run_ui.py` and `federation_server.py` now
+  enable API key authentication by default, auto-generating a per-session key
+  if none is provided via `--api-key` or `VIBE_THINKER_API_KEY`. Use
+  `--no-api-key` to disable (dev mode only). Library layer
+  (`web_security.configure_security`) unchanged — still explicit.
+- **Envoy sidecar hardening**: `sandbox/envoy_sidecar.py` docker run command
+  now uses `--read-only`, `--cap-drop ALL`, `--security-opt no-new-privileges`,
+  `--user 1000:1000`, `--pids-limit 64`, `--memory 128m`, `--tmpfs /tmp`.
+
+### Job queue
+- **Starvation aging**: `rfsn_job_queue.py` now boosts effective priority of
+  waiting jobs over time (default: +1 per 30s), preventing indefinite
+  starvation of low-priority jobs. Dispatcher re-sorts by effective priority.
+- **Graceful shutdown**: `submit()` raises `QueueShuttingDown` after `stop()`.
+  The `_accepting` flag is reset on `start()`. 5 new tests in
+  `tests/test_job_queue.py`.
 
 ### Dev experience
 - `Makefile`: 25 targets (make test, make dev, make release, etc.).
