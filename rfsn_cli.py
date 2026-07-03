@@ -1062,11 +1062,48 @@ def main() -> None:
             sys.exit(_run_doctor())
         if sub == "smoke":
             sys.exit(_run_smoke())
+        if sub == "metrics":
+            sys.argv = [sys.argv[0]] + sys.argv[2:]
+            sys.exit(_run_metrics())
 
     try:
         asyncio.run(_amain())
     except KeyboardInterrupt:
         pass
+
+
+def _run_metrics() -> int:
+    """Dump the runtime metrics registry as JSON and optionally write CSV.
+
+    Usage:
+        python rfsn_cli.py metrics              # print snapshot to stdout
+        python rfsn_cli.py metrics --csv PATH   # also write CSV to PATH
+        python rfsn_cli.py metrics --reset      # reset after dumping
+
+    The registry accumulates over the life of the process. In a long-running
+    federation/web server the counters reflect all requests since start.
+    """
+    import json as _json
+    from metrics import metrics as _metrics
+
+    args = sys.argv[1:]
+    csv_path = None
+    do_reset = False
+    while args:
+        a = args.pop(0)
+        if a == "--csv" and args:
+            csv_path = args.pop(0)
+        elif a == "--reset":
+            do_reset = True
+
+    snap = _metrics.snapshot()
+    print(_json.dumps(snap.to_dict(), indent=2, default=str))
+    if csv_path:
+        _metrics.write_csv(csv_path)
+        print(f"\nCSV written to {csv_path}", file=sys.stderr)
+    if do_reset:
+        _metrics.reset()
+    return 0
 
 
 def _run_doctor() -> int:

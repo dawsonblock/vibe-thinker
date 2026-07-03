@@ -27,9 +27,37 @@ Sandbox selection order:
 import textwrap
 from typing import Any, Dict, Optional
 
+from metrics import metrics as _metrics
 from verifiers.base import VerificationResult
 from sandbox import DockerSandboxExecutor, DockerSbxExecutor, LocalSubprocessExecutor, WarmDockerPool
 from sandbox.base import ExecutionResult, SandboxExecutor
+
+
+def _record_sandbox_metrics(
+    result: ExecutionResult, mode: str
+) -> None:
+    """Report a sandbox execution result to the runtime metrics registry.
+
+    Records the wall-clock ``sandbox_exec`` timing (tagged by executor
+    backend and verification mode) and increments ``sandbox_timeout`` /
+    ``sandbox_error`` counters when the execution hit a failure mode.
+    This closes the "no sandbox telemetry" gap — without it, sandbox
+    latency and failure rates are invisible to operators.
+    """
+    if result.duration_ms:
+        _metrics.timing(
+            "sandbox_exec",
+            float(result.duration_ms),
+            tags={"executor": result.executor, "mode": mode},
+        )
+    if result.timed_out:
+        _metrics.increment(
+            "sandbox_timeout", tags={"executor": result.executor, "mode": mode}
+        )
+    if result.error:
+        _metrics.increment(
+            "sandbox_error", tags={"executor": result.executor, "mode": mode}
+        )
 
 
 def select_executor(
@@ -177,12 +205,13 @@ class CodeVerifier:
             network=False,
             memory_limit=memory_limit,
         )
+        _record_sandbox_metrics(result, mode="unit_tests")
         return self._interpret_test_result(result, {
             "code_length": len(code),
             "tests_length": len(unit_tests),
             "executor": result.executor,
             "memory_limit": memory_limit,
-        })
+        }, duration_ms=result.duration_ms)
 
     async def _run_and_compare_stdout(
         self, code: str, expected_output: str,
@@ -196,17 +225,20 @@ class CodeVerifier:
             network=False,
             memory_limit=memory_limit,
         )
+        _record_sandbox_metrics(result, mode="stdout")
         if result.timed_out:
             return VerificationResult(
                 verified=False, score=0.0, method="python_exec",
                 evidence={"timeout": self.timeout, "executor": result.executor},
                 error=f"execution timed out after {self.timeout}s",
+                duration_ms=float(result.duration_ms),
             )
         if result.error and "failed" in result.error:
             return VerificationResult(
                 verified=False, score=0.0, method="python_exec",
                 evidence={"executor": result.executor},
                 error=result.error,
+                duration_ms=float(result.duration_ms),
             )
         actual = result.stdout.strip()
         expected = expected_output.strip()
@@ -215,16 +247,19 @@ class CodeVerifier:
                 verified=True, score=1.0, method="python_exec",
                 evidence={"stdout": actual, "expected": expected,
                           "executor": result.executor},
+                duration_ms=float(result.duration_ms),
             )
         return VerificationResult(
             verified=False, score=0.0, method="python_exec",
             evidence={"stdout": actual, "expected": expected,
                       "executor": result.executor},
             error=f"stdout mismatch: got {actual!r}, expected {expected!r}",
+            duration_ms=float(result.duration_ms),
         )
 
     def _interpret_test_result(
-        self, result: ExecutionResult, evidence: Dict[str, Any]
+        self, result: ExecutionResult, evidence: Dict[str, Any],
+        duration_ms: float = 0.0,
     ) -> VerificationResult:
         """Interpret a sandbox execution result for unit tests.
 
@@ -242,12 +277,14 @@ class CodeVerifier:
                 verified=False, score=0.0, method="unit_tests",
                 evidence={**evidence, "timeout": self.timeout},
                 error=f"execution timed out after {self.timeout}s",
+                duration_ms=float(result.duration_ms),
             )
         if result.error and "failed" in result.error.lower():
             return VerificationResult(
                 verified=False, score=0.0, method="unit_tests",
                 evidence={**evidence, "error": result.error},
                 error=result.error,
+                duration_ms=float(result.duration_ms),
             )
 
         stdout = result.stdout
@@ -267,6 +304,7 @@ class CodeVerifier:
                 evidence={**evidence, "stdout": stdout,
                           "returncode": returncode,
                           "nonce_verified": True},
+                duration_ms=float(result.duration_ms),
             )
 
         # Non-zero exit or missing nonce marker -> include the error detail
@@ -288,4 +326,5 @@ class CodeVerifier:
             evidence={**evidence, "stdout": stdout,
                       "stderr": stderr, "returncode": returncode},
             error=error_msg,
+            duration_ms=float(result.duration_ms),
         )

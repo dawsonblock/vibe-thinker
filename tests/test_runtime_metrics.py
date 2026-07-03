@@ -273,3 +273,85 @@ class TestVerificationResultDuration:
             verified=True, score=1.0, method="test", duration_ms=42.5
         )
         assert r.duration_ms == 42.5
+
+
+class TestSandboxTelemetry:
+    """Verify the code verifier reports sandbox execution timing and
+    failure counters to the global metrics registry."""
+
+    def test_unit_tests_record_sandbox_timing(self):
+        import asyncio
+        from unittest.mock import AsyncMock, MagicMock
+        from metrics import metrics as _metrics
+        from sandbox.base import ExecutionResult
+        from verifiers.code_verifier import CodeVerifier
+
+        _metrics.reset()
+        mock_executor = MagicMock()
+        mock_executor.name = "mock"
+        mock_executor.execute_tests = AsyncMock(return_value=ExecutionResult(
+            exit_code=0, stdout="VT_PASS_deadbeef", stderr="",
+            executor="mock", duration_ms=150,
+            evidence={"test_nonce": "deadbeef"},
+        ))
+        cv = CodeVerifier(executor=mock_executor, timeout=5.0)
+        result = asyncio.run(
+            cv.verify("q", "code", {"unit_tests": "assert True"})
+        )
+        snap = _metrics.snapshot()
+        # The sandbox_exec timing was recorded with the executor + mode tags.
+        assert "sandbox_exec" in snap.tagged_timings
+        mode_tags = snap.tagged_timings["sandbox_exec"]["mode"]["unit_tests"]
+        assert mode_tags  # has at least one recorded value
+        assert 150.0 in mode_tags
+        # The duration propagated to the VerificationResult.
+        assert result.duration_ms == 150.0
+        _metrics.reset()
+
+    def test_stdout_mode_records_sandbox_timing(self):
+        import asyncio
+        from unittest.mock import AsyncMock, MagicMock
+        from metrics import metrics as _metrics
+        from sandbox.base import ExecutionResult
+        from verifiers.code_verifier import CodeVerifier
+
+        _metrics.reset()
+        mock_executor = MagicMock()
+        mock_executor.name = "mock"
+        mock_executor.execute = AsyncMock(return_value=ExecutionResult(
+            exit_code=0, stdout="42", stderr="",
+            executor="mock", duration_ms=80,
+        ))
+        cv = CodeVerifier(executor=mock_executor, timeout=5.0)
+        result = asyncio.run(
+            cv.verify("q", "print(42)", {"expected_output": "42"})
+        )
+        snap = _metrics.snapshot()
+        mode_tags = snap.tagged_timings["sandbox_exec"]["mode"]["stdout"]
+        assert mode_tags
+        assert 80.0 in mode_tags
+        assert result.duration_ms == 80.0
+        _metrics.reset()
+
+    def test_timeout_increments_sandbox_timeout_counter(self):
+        import asyncio
+        from unittest.mock import AsyncMock, MagicMock
+        from metrics import metrics as _metrics
+        from sandbox.base import ExecutionResult
+        from verifiers.code_verifier import CodeVerifier
+
+        _metrics.reset()
+        mock_executor = MagicMock()
+        mock_executor.name = "mock"
+        mock_executor.execute = AsyncMock(return_value=ExecutionResult(
+            exit_code=124, stdout="", stderr="",
+            timed_out=True, executor="mock", duration_ms=5000,
+        ))
+        cv = CodeVerifier(executor=mock_executor, timeout=5.0)
+        asyncio.run(
+            cv.verify("q", "while True: pass", {"expected_output": "x"})
+        )
+        snap = _metrics.snapshot()
+        assert snap.tagged_counters.get(
+            "sandbox_timeout", {}).get("mode", {}).get("stdout", 0) == 1
+        _metrics.reset()

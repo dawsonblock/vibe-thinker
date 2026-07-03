@@ -140,6 +140,20 @@
 - **Job queue aging + shutdown**: `rfsn_job_queue.py` now has starvation
   aging (effective priority boosted by wait time) and graceful shutdown
   (`submit()` raises `QueueShuttingDown` after `stop()`).
+- **Runtime telemetry**: `metrics.py` provides a thread-safe in-process
+  `MetricsRegistry` (counters, timings, tagged counters, CSV export). The
+  orchestrator (`hybrid_orchestrator.py`) records `cache_hit`/`cache_miss`,
+  `clr_cache_lookup` + `clr_phase` timings, and `verifier_pass`/`verifier_fail`
+  (tagged by verification method). The code verifier
+  (`verifiers/code_verifier.py`) records `sandbox_exec` timing (tagged by
+  executor backend + mode: `unit_tests`/`stdout`) and increments
+  `sandbox_timeout`/`sandbox_error` counters on failure modes. The
+  `VerificationResult.duration_ms` field is now populated from the sandbox
+  `ExecutionResult.duration_ms`. Inspect live metrics via
+  `python rfsn_cli.py metrics` (JSON to stdout) or
+  `python rfsn_cli.py metrics --csv gate_results/metrics.csv` (CSV export).
+  `--reset` clears the registry after dumping. Validate with
+  `python3 -m pytest tests/test_runtime_metrics.py -q`.
 - **Wheel packaging**: the wheel now ships `web/static/index.html`,
   `sandbox/entrypoint.sh`, all shell scripts, Docker files, and compose files
   as package/data files. `vibe-thinker-ui` is a console entry point for the web

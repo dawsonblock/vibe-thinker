@@ -175,6 +175,7 @@ py-modules = [
     "vt_logging",
     "run_ui",
     "agentdb_migration",
+    "metrics",
 ]
 include-package-data = true
 

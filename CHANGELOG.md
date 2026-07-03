@@ -12,7 +12,11 @@ infrastructure — the discipline work the brutal snapshot demanded.
   auto-tags on main push.
 - `.github/workflows/gate-matrix.yml`: full gate matrix in CI (core, local,
   docker, federation, embeddings, compose, demo, bandit, trivy). Runs on
-  PRs, nightly, and manual dispatch.
+  PRs, nightly, and manual dispatch. Bandit now FAILS on HIGH severity
+  findings in `verifiers/`/`sandbox/`/`web/` (was `|| true`). Trivy
+  container image scan FAILS on HIGH/CRITICAL vulns.
+- `.github/workflows/core.yml`: ruff lint gate added (`ruff check .`).
+  Runs on every push/PR alongside the core test gate.
 
 ### Runtime metrics (metrics.py)
 - New `metrics.py` module: thread-safe counters, timings, tagged metrics,
@@ -21,7 +25,22 @@ infrastructure — the discipline work the brutal snapshot demanded.
 - `VerificationResult`: `duration_ms` field added.
 - `hybrid_orchestrator.py`: `_run_clr_with_cache` instruments cache
   hit/miss, CLR phase latency, verifier pass/fail by method.
-- `tests/test_runtime_metrics.py`: 28 tests covering all metrics paths.
+- `verifiers/code_verifier.py`: sandbox execution timing now reported to
+  the metrics registry (`sandbox_exec` tagged by executor + mode, plus
+  `sandbox_timeout`/`sandbox_error` counters). `VerificationResult.duration_ms`
+  is now populated from `ExecutionResult.duration_ms` (was always 0.0).
+- `rfsn_cli.py`: new `metrics` subcommand — `vibe-thinker metrics` dumps
+  the registry as JSON, `--csv PATH` writes CSV, `--reset` clears after.
+- `pyproject.toml`: `metrics` added to `py-modules` (was missing — broke
+  wheel-only installs with `ModuleNotFoundError: No module named 'metrics'`).
+- `tests/test_runtime_metrics.py`: 31 tests covering all metrics paths
+  (3 new sandbox telemetry tests).
+
+### Packaging fix
+- `metrics` module was missing from `pyproject.toml` `py-modules` list,
+  causing `ModuleNotFoundError: No module named 'metrics'` when installing
+  from wheel without the source tree. Fixed by adding `"metrics"` to the
+  list. Validated by `tests/test_wheel_install.py`.
 
 ### Security
 - `SECURITY.md`: full threat model documenting 7 threat surfaces
