@@ -1,8 +1,20 @@
-/Users/dawsonblock/vibe-thinker/demo_verified_swarm.py:597: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-  from starlette.testclient import TestClient
-/Users/dawsonblock/vibe-thinker/vector_store.py:339: RuntimeWarning: coroutine 'AgentDBVectorStore._post_async' was never awaited
-  with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+Traceback (most recent call last):
+  File "/Users/dawsonblock/vibe-thinker/demo_verified_swarm.py", line 1572, in main
+    await func()
+  File "/Users/dawsonblock/vibe-thinker/demo_verified_swarm.py", line 688, in phase_3_web_ui
+    r = subprocess.run(
+        ^^^^^^^^^^^^^^^
+  File "/Users/dawsonblock/.pyenv/versions/3.12.0/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dawsonblock/.pyenv/versions/3.12.0/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dawsonblock/.pyenv/versions/3.12.0/lib/python3.12/subprocess.py", line 2109, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/Users/dawsonblock/.pyenv/versions/3.12.0/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/Users/dawsonblock/.pyenv/versions/3.12.0/bin/python', 'run_ui.py', '--help']' timed out after 10 seconds
 
 [1m[96m  ╔══════════════════════════════════════════════════════════╗
   ║  Vibe Thinker: Verified Swarm Coding Demo                 ║
@@ -35,7 +47,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 ========================================================================[0m
   [[92mPASS[0m] Normal code (json import + schedule) passes — method=python_exec
   [[92mPASS[0m] /etc/passwd output rejected by verifier; not a sandbox isolation proof — verified=False
-  [[92mPASS[0m] Sandbox network enforcement tests pass — 50 passed in 28.59s
+  [[92mPASS[0m] Sandbox network enforcement tests pass — 55 passed in 99.61s (0:01:39)
   [[92mPASS[0m] NetworkMode.DISABLED exists — value=disabled
   [[92mPASS[0m] Allow-listed domain (pypi.org) allowed
   [[92mPASS[0m] Non-allowlisted domain (evil.com) blocked
@@ -56,9 +68,9 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 
 [Orchestrator] Route: GENERALIST (conf=0.750)
 [Generalist] chat endpoint failed (Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]), falling back to /completion
-[WebUI] Job 20fb02f6e777 failed: Generalist call failed (both endpoints): Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]
+[WebUI] Job 7f4ad37408bb failed: Generalist call failed (both endpoints): Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]
   [[92mPASS[0m] POST /api/query accepts job — status=200
-  [2mQuery response: {"job_id": "20fb02f6e777", "status": "pending"}[0m
+  [2mQuery response: {"job_id": "7f4ad37408bb", "status": "pending"}[0m
   [[92mPASS[0m] GET /api/jobs returns 200 — status=200
   [[92mPASS[0m] GET /api/memory returns 200 — status=200
   [[92mPASS[0m] GET /api/trajectories returns 200 — status=200
@@ -70,14 +82,13 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] Correct API key -> 200 — status=200
   [[92mPASS[0m] Rate limit returns 429 after exceeding limit — statuses=[200, 200, 200, 429, 429]
   [[92mPASS[0m] WebSocket /ws connects
-  [[92mPASS[0m] run_ui.py exposes --api-key flag (build 45 fix) — api_key=secret
-  [[92mPASS[0m] run_ui.py accepts --port=9000 (equals form, build 45 fix) — port=9000
-  [[92mPASS[0m] run_ui.py forwards unknown args to orchestrator — remaining=['--vibe', 'http://localhost:8080']
+
+  [91m[EXCEPTION] Phase 3: Command '['/Users/dawsonblock/.pyenv/versions/3.12.0/bin/python', 'run_ui.py', '--help']' timed out after 10 seconds[0m
 
 [1m[96m========================================================================
   Phase 4: Web Security — API Key, CORS, Body Limits, No-CL Bypass
 ========================================================================[0m
-  [[92mPASS[0m] test_web_security.py passes — 21 passed in 0.28s
+  [[92mPASS[0m] test_web_security.py passes — 21 passed in 0.24s
   [[92mPASS[0m] Small body (5 bytes) passes — status=200, body={"size":5}
   [[92mPASS[0m] Large body with Content-Length -> 413 — status=413
   [[92mPASS[0m] Lying Content-Length (5/100) blocked (not 200) — status=413
@@ -94,7 +105,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] CLR cache entry stored — entries=1
   [[92mPASS[0m] Similar trajectory retrieved for second task — found=1
   [2mRetrieved: Assign 4 nurses to 3 shifts with no consecutive shifts and A...[0m
-  [2mScore: 0.8802587274181453[0m
+  [2mScore: 0.8802587278684756[0m
   [[92mPASS[0m] CLR cache hit for similar problem — answer={"schedule": {"day": ["Bob", "Carol"], "night": ["
   [[92mPASS[0m] Retrieved memory was independently verified — method=logic_verifier
   [[92mPASS[0m] Unverified results filtered from retrieval — retrieved=0
@@ -104,7 +115,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 [1m[96m========================================================================
   Phase 6: AgentDB-Only Cutover — Empty Local Cache Retrieval
 ========================================================================[0m
-  [[92mPASS[0m] test_agentdb_only.py passes — 5 passed in 4.29s
+  [[92mPASS[0m] test_agentdb_only.py passes — 5 passed in 9.86s
 [AgentDB] /v1/vector/search connection failed: Cannot connect to host 127.0.0.1:19999 ssl:default [Connect call failed ('127.0.0.1', 19999)] — sidecar not running at http://127.0.0.1:19999?
   [[92mPASS[0m] Empty local + dead AgentDB -> fail-closed (no hit) — hit=no
   [[92mPASS[0m] Missing embedder fails closed (no crash) — no crash, no hit
@@ -114,7 +125,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 [1m[96m========================================================================
   Phase 7: Federation — Claim, Heartbeat, Complete, Zombie Reaper
 ========================================================================[0m
-  [[92mPASS[0m] Federation test suite passes — 94 passed in 3.35s
+  [[92mPASS[0m] Federation test suite passes — 97 passed in 11.70s
   [[92mPASS[0m] Job submitted to federation — status=200
   [[92mPASS[0m] Worker claims pending job — job_id=fed-demo-1
   [[92mPASS[0m] Heartbeat accepted — status=200
@@ -140,7 +151,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] Step 2: Math invariant verified (3×2=6) — score=1.0
   [[92mPASS[0m] Step 3: Verified solution stored in trajectory store — entries=1
   [[92mPASS[0m] Step 3: Verified solution stored in CLR cache — entries=1
-  [[92mPASS[0m] Step 4: Similar trajectory retrieved — found=1, time=0.010s
+  [[92mPASS[0m] Step 4: Similar trajectory retrieved — found=1, time=0.739s
   [[92mPASS[0m] Step 4: New problem solved + independently verified — method=unit_tests
   [[92mPASS[0m] Step 5: Memory used as context, not blindly trusted — retrieved+verified
   [[92mPASS[0m] Trajectory file has verified entries — entries=3
@@ -153,7 +164,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] Phase 0: Preflight
   [[92mPASS[0m] Phase 1: Core Reasoning
   [[92mPASS[0m] Phase 2: Sandbox Isolation
-  [[92mPASS[0m] Phase 3: Web UI
+  [[91mFAIL[0m] Phase 3 — Command '['/Users/dawsonblock/.pyenv/versions/3.12.0/bin/python', 'run_ui.py', '--help']' timed out 
   [[92mPASS[0m] Phase 4: Web Security
   [[92mPASS[0m] Phase 5: Memory / Verified Trajectory
   [[92mPASS[0m] Phase 6: AgentDB-Only Cutover
@@ -161,11 +172,11 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] Phase 8: RuvLLM
   [[92mPASS[0m] Phase 9: Final E2E
 
-  [1mTotal: 10 passed, 0 failed out of 10[0m
+  [1mTotal: 9 passed, 1 failed out of 10[0m
 
-  [92m[1m✓ ALL PHASES PASSED[0m
-  [2mThe system is a credible alpha — every subsystem
-  produced verified evidence under pressure.[0m
+  [91m[1m✗ 1 PHASE(S) FAILED[0m
+  [2mFailures are named above — they show exactly
+  where the architecture is still pretending.[0m
 
   [1mBrutal Truth Checklist:[0m
     [92m✓[0m No canned outputs — 7 live verifier runs
@@ -174,6 +185,6 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
     [92m✓[0m Web security actually tested — API key, CORS, body limits, no-CL bypass
     [92m✓[0m Network bypass attempts shown — evil.com rejected, /etc/passwd verifier-rejected (NOT sandbox-isolated — Docker tests cover isolation)
     [92m✓[0m Memory reuse improves without skipping verification — trajectory retrieved + re-verified
-    [92m✓[0m Final report names every failure — 0 failure(s) named above
+    [92m✓[0m Final report names every failure — 1 failure(s) named above
 
   [2mProof artifact written: gate_results/demo_verified_swarm.json[0m

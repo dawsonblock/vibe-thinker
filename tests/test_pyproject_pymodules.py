@@ -7,7 +7,6 @@ while source-tree tests pass.
 """
 
 import os
-import re
 import sys
 
 import pytest

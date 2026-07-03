@@ -1,10 +1,44 @@
 {
-  "docker": "ran/pass",
-  "rust": "ran/pass",
-  "embeddings": "ran/pass",
-  "federation": "skipped/missing redis-server",
-  "wasmtime": "ran/pass",
-  "wheel": "ran/pass",
-  "nli": "ran/pass",
-  "sandbox_gateway": "skipped/requires enforced-gateway Docker fixture"
+  "docker": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass"
+  },
+  "rust": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass"
+  },
+  "embeddings": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass"
+  },
+  "federation": {
+    "outer_env": "missing redis-server",
+    "core_gate_env": "missing redis-server",
+    "result": "skipped/missing redis-server"
+  },
+  "wasmtime": {
+    "outer_env": "missing",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "note": "wasmtime is NOT in the outer environment but IS installed in the core gate venv (.venv-core)"
+  },
+  "wheel": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass"
+  },
+  "nli": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass"
+  },
+  "sandbox_gateway": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "skipped/requires enforced-gateway Docker fixture",
+    "note": "Docker is available but the enforced-gateway test requires a specific network topology fixture not present in this run"
+  }
 }

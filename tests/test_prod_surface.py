@@ -129,6 +129,99 @@ class TestAskEndpoint:
         assert response.status_code == 200
 
 
+class TestRealAskEndpoint:
+    """Test the REAL web.app.create_app() /ask endpoint.
+
+    Unlike TestAskEndpoint (which uses a fake FastAPI app), this
+    uses the actual web.app.create_app() with a fake orchestrator
+    to test the real routing, validation, and response shape.
+    """
+
+    def _make_fake_orchestrator(self):
+        """Create a fake orchestrator that returns a canned answer."""
+        from unittest.mock import AsyncMock, MagicMock
+        from dataclasses import dataclass
+
+        @dataclass
+        class FakeResult:
+            answer: str = "4"
+            verified: bool = True
+            route_taken: str = "specialist"
+
+        orch = MagicMock()
+        orch.start = AsyncMock()
+        orch.cleanup = AsyncMock()
+        orch.run = AsyncMock(return_value=FakeResult())
+        return orch
+
+    def _make_real_app(self, api_key=None):
+        """Create the real web.app.create_app() with a fake orchestrator."""
+        from web.app import create_app
+        orch = self._make_fake_orchestrator()
+        return create_app(orch, api_key=api_key)
+
+    def test_real_ask_returns_answer(self):
+        """POST /ask on the real app should return an answer."""
+        app = self._make_real_app()
+        client = TestClient(app)
+        response = client.post("/ask", json={"query": "What is 2+2?"})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["answer"] == "4"
+        assert data["verified"] is True
+        assert data["status"] == "done"
+        assert "job_id" in data
+
+    def test_real_ask_rejects_empty_query(self):
+        """POST /ask with empty query should return 400."""
+        app = self._make_real_app()
+        client = TestClient(app)
+        response = client.post("/ask", json={"query": ""})
+        assert response.status_code == 400
+        assert "query is required" in response.json()["error"]
+
+    def test_real_ask_rejects_missing_query(self):
+        """POST /ask with no query field should return 400."""
+        app = self._make_real_app()
+        client = TestClient(app)
+        response = client.post("/ask", json={})
+        assert response.status_code == 400
+
+    def test_real_ask_rejects_long_query(self):
+        """POST /ask with query > 10000 chars should return 400."""
+        app = self._make_real_app()
+        client = TestClient(app)
+        response = client.post(
+            "/ask", json={"query": "x" * 10001}
+        )
+        assert response.status_code == 400
+        assert "too long" in response.json()["error"]
+
+    def test_real_ask_with_api_key(self):
+        """POST /ask should require API key when configured."""
+        app = self._make_real_app(api_key="test-secret-key")
+        client = TestClient(app)
+        # Without key → 401
+        response = client.post(
+            "/ask", json={"query": "test"}
+        )
+        assert response.status_code == 401
+        # With key → 200
+        response = client.post(
+            "/ask", json={"query": "test"},
+            headers={"X-API-Key": "test-secret-key"},
+        )
+        assert response.status_code == 200
+
+    def test_real_health_endpoint(self):
+        """GET /api/health on the real app should return ok."""
+        app = self._make_real_app()
+        client = TestClient(app)
+        response = client.get("/api/health")
+        assert response.status_code == 200
+        assert response.json()["status"] == "ok"
+
+
 class TestRunSubcommand:
     """T4-15: `vibe-thinker run "<question>"` subcommand."""
 

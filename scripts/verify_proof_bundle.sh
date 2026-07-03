@@ -45,6 +45,12 @@ python rfsn_cli.py smoke
 echo "[proof] === version-drift check ==="
 python -m pytest tests/test_version_drift.py -q --no-header
 
+echo "[proof] === pyproject py-modules check ==="
+python -m pytest tests/test_pyproject_pymodules.py -q --no-header
+
+echo "[proof] === proof log scanner ==="
+python -m pytest tests/test_proof_log_scanner.py -q --no-header
+
 echo "[proof] === critical-path tests ==="
 python -m pytest \
   tests/test_orchestrator_runtime_spine.py \

@@ -115,6 +115,9 @@
 - Seccomp profiles: `python3 -m pytest tests/test_seccomp_profiles.py -q` (strict profile blocks dangerous syscalls)
 - E2e scaffold: `python3 -m pytest tests/test_e2e_scaffold.py -q` (Cypress config files exist and are valid)
 - RFC 3161 timestamping: `python3 -m pytest tests/test_timestamp_authority.py -q` (TSA request building + verification)
+- Pyproject py-modules: `python3 -m pytest tests/test_pyproject_pymodules.py -q` (all root .py modules listed in py-modules; prevents wheel-install breakage)
+- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (fails on RuntimeWarning, Traceback, stale versions in gate_results/*.txt)
+- Real /ask endpoint: `python3 -m pytest tests/test_prod_surface.py::TestRealAskEndpoint -q` (uses real web.app.create_app() with fake orchestrator)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`
 - Sandbox nonce anti-spoofing: `python3 -m pytest tests/test_code_verifier.py::TestNonceAntiSpoofing -q`
