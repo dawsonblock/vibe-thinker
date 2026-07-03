@@ -1,4 +1,5 @@
-"""Version-drift test — ensures proof metadata matches the actual package version.
+"""Version-drift test — ensures proof metadata matches the
+actual package version.
 
 The roadmap demands: "If any mismatch [between pyproject.toml version,
 vibe-thinker --version, gate_results/summary.json, release/proof ZIP filename],
@@ -39,7 +40,8 @@ def _pyproject_version() -> str:
 
 
 def _cli_version() -> str:
-    """Get the version from `vibe-thinker --version` (or python rfsn_cli.py --version).
+    """Get the version from `vibe-thinker --version`
+    (or python rfsn_cli.py --version).
 
     Note: the process may hang after printing the version due to
     background threads in the orchestrator import. We use a short
@@ -149,8 +151,8 @@ class TestVersionDrift:
 
         unique = set(sources.values())
         assert len(unique) == 1, (
-            f"Version drift detected — sources disagree:\n"
+            "Version drift detected — sources disagree:\n"
             + "\n".join(f"  {k}: {v!r}" for k, v in sorted(sources.items()))
-            + f"\nAll sources must agree. Regenerate stale proof metadata "
-            f"and rebuild ZIPs."
+            + "\nAll sources must agree. Regenerate stale proof metadata "
+            "and rebuild ZIPs."
         )

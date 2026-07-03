@@ -99,7 +99,7 @@ def get_package_version() -> str:
             return version("vibe-thinker")
         except PackageNotFoundError:
             return "0.0.0-dev"
-    except ImportError:  # pragma: no cover - py>=3.11 always has importlib.metadata
+    except ImportError:  # pragma: no cover - py>=3.11 has importlib.metadata
         return "0.0.0-dev"
 
 
@@ -1123,8 +1123,10 @@ def _run_one_shot() -> int:
 
     Usage:
         vibe-thinker run "What is 2+2?"
-        vibe-thinker run --code-specialist http://localhost:7070 "write a function"
-        VIBE_THINKER_URL=http://localhost:8080 vibe-thinker run "explain recursion"
+        vibe-thinker run --code-specialist http://localhost:7070 \\
+            "write a function"
+        VIBE_THINKER_URL=http://localhost:8080 \\
+            vibe-thinker run "explain recursion"
 
     The question is the first non-flag argument. All other flags are
     passed through to the orchestrator's argparser.
@@ -1316,11 +1318,15 @@ def _run_doctor() -> int:
     if network_mode == "best_effort_proxy":
         print("  WARNING: best_effort_proxy is NOT a security boundary.")
         print("           It is bypassable (raw sockets, direct IP, clients")
-        print("           that ignore proxy vars). Use 'none' for untrusted code.")
+        print("           that ignore proxy vars). Use 'none' for"
+              " untrusted code.")
     elif network_mode == "enforced_gateway":
-        print("  NOTE: enforced_gateway is the ONLY mode that may be treated")
-        print("        as egress enforcement, and ONLY after bypass tests pass.")
-        print("        It is experimental and fail-closes to --network none if")
+        print("  NOTE: enforced_gateway is the ONLY mode that may be"
+              " treated")
+        print("        as egress enforcement, and ONLY after bypass"
+              " tests pass.")
+        print("        It is experimental and fail-closes to"
+              " --network none if")
         print("        the gateway cannot be created.")
 
     # Verdict
@@ -1363,7 +1369,10 @@ async def _smoke_orchestrator_spine() -> tuple:
     except AttributeError as e:
         return False, f"orchestrator construction failed: {e}"
     except Exception as e:  # pragma: no cover - defensive
-        return False, f"orchestrator construction failed: {type(e).__name__}: {e}"
+        return False, (
+            f"orchestrator construction failed: "
+            f"{type(e).__name__}: {e}"
+        )
 
     # The method must exist on the class, not be supplied by this smoke test.
     if "_run_clr_with_cache" not in vars(HybridReasoningOrchestrator):
