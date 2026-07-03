@@ -79,6 +79,15 @@ nli = [
 rust = [
     "maturin>=1.4,<2",
 ]
+ruvllm = [
+    # RuvLLM local fine-tuning + inference binding. The ruvllm_adapter.py
+    # module itself is stdlib-only (loaded dynamically), but to actually
+    # build and use the Rust crate you need maturin + a Rust toolchain.
+    # This extra installs the Python-side build tool; the Rust toolchain
+    # must be installed separately (curl --proto '=https' --tlsv1.2 -sSf
+    # https://sh.rustup.rs | sh). See scripts/check_ruvllm.sh.
+    "maturin>=1.4,<2",
+]
 all = [
     "pytest>=7.0,<9",
     "pytest-asyncio>=0.21,<1",
@@ -226,6 +235,7 @@ include = [
     "requirements-dev.txt",
     "requirements-embeddings.txt",
     "requirements-federation.txt",
+    "requirements-web.txt",
     "requirements-sandbox.txt",
     "requirements-models.txt",
     "requirements-legacy-full.txt",
@@ -256,3 +266,50 @@ select = ["B", "C4", "W"]
 # B rules (B904 raise-from, B023 closure binding, B011 assert False,
 # B007 unused loop var) remain active.
 ignore = ["B905"]
+
+# ---------------------------------------------------------------------------
+# Coverage configuration (Phase 4 — property-based fuzzing + coverage budgets)
+# ---------------------------------------------------------------------------
+# The roadmap demands 85% on core. The codebase is ~7000 statements across
+# core modules, and the fast core gate (280 tests) covers the "spine" well
+# but not the full surface. We scope the fail_under threshold to the CORE
+# SPINE modules — the deterministic verifiers and their direct dependencies
+# that the fast core gate is designed to exercise. This enforces no
+# regression on the modules that matter most. The threshold can be ratcheted
+# upward as test coverage expands.
+#
+# Run the coverage gate: bash scripts/test_coverage.sh
+# Or directly: pytest --cov=verifiers/math_verifier --cov=verifiers/base \
+#   --cov=scoring --cov=signers --cov=format_enforcer --cov=sandbox/base \
+#   --cov-fail-under=80
+[tool.coverage.run]
+source = [
+    "verifiers",
+    "sandbox.base",
+    "scoring",
+    "signers",
+    "format_enforcer",
+]
+branch = true
+# Omit modules that require optional deps (transformers/torch for NLI,
+# Docker for the executor) or are only exercised by specialized gates
+# (mutation-testing, Docker sandbox), not the core spine.
+omit = [
+    "verifiers/nli_encoder.py",
+    "verifiers/mutation.py",
+    "verifiers/factual_verifier.py",
+    "verifiers/logic_verifier.py",
+    "sandbox/docker_executor.py",
+]
+
+[tool.coverage.report]
+# Fail the coverage gate if the core spine drops below 80%.
+# Ratchet upward as tests expand. Target: 85% (roadmap Phase 4).
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

@@ -1,7 +1,11 @@
-name: Optional
+name: Optional (nightly)
 on:
   workflow_dispatch:
-  pull_request:
+  schedule:
+    # Nightly at 03:00 UTC — extras run nightly, not on every PR.
+    # Core tests run on every PR via core.yml; the full gate matrix
+    # runs nightly + on PR via gate-matrix.yml.
+    - cron: "0 3 * * *"
 jobs:
   optional:
     runs-on: ubuntu-latest
@@ -15,6 +19,21 @@ jobs:
       # Optional-dep tests (logic/embeddings/federation/web/nli). Sandbox
       # tests need the sandbox extra + Docker — run via test_docker.sh.
       - run: pytest -m "logic or embeddings or federation or web or nli"
+
+  fuzz-ci:
+    name: Fuzz (CI profile, 10k examples)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip setuptools wheel
+      - run: python -m pip install -e ".[dev,test,logic]"
+      # Verifier fuzz tests with the CI Hypothesis profile (10k examples
+      # per test). Includes the differential oracle (math vs logic verifier
+      # agreement). Phase 4 of the production-readiness roadmap.
+      - run: pytest tests/test_fuzz_verifiers.py tests/test_fuzz_parsers.py --hypothesis-profile=ci --timeout=600
 
   sandbox:
     name: Optional (Docker sandbox)

@@ -106,10 +106,22 @@ class LogicVerifier:
             )
 
         # Check 1: are the constraints satisfiable at all?
-        solver = z3.Solver()
-        for a in z3_assertions:
-            solver.add(a)
-        sat_result = solver.check()
+        # Wrap solver.add in try/except because _parse_constraint may
+        # produce a non-boolean Z3 expression (e.g. constraint "0" or
+        # "x" evaluates to an Int, not a Bool). Z3 raises Z3Exception
+        # when solver.add() receives a non-boolean — this is a malformed
+        # constraint, not a crash. Fail-closed with an honest error.
+        try:
+            solver = z3.Solver()
+            for a in z3_assertions:
+                solver.add(a)
+            sat_result = solver.check()
+        except z3.Z3Exception as e:
+            return VerificationResult(
+                verified=False, score=0.0, method="smt_check",
+                evidence={"answer": answer[:200], "constraints": constraints},
+                error=f"constraint is not a valid boolean assertion: {e}",
+            )
         if sat_result == z3.unsat:
             return VerificationResult(
                 verified=False, score=0.0, method="smt_check",
