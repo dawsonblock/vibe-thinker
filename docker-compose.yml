@@ -71,8 +71,10 @@ x-orchestrator-env: &orchestrator-env
   RFSN_ENVOY_SIDECAR: ${RFSN_ENVOY_SIDECAR:-}
   RFSN_PROXY_EGRESS: ${RFSN_PROXY_EGRESS:-sni-proxy:8888}
   # Allow-list of domains the sandbox may reach. EDIT THIS for your workload.
-  # Empty = deny all egress (fail-closed, same as --network=none).
-  RFSN_NETWORK_ALLOWLIST: ${RFSN_NETWORK_ALLOWLIST:-pypi.org:443,files.pythonhosted.org:443}
+  # Default EMPTY = deny all egress (fail-closed, same as --network=none).
+  # To allow PyPI package installs, set in .env:
+  #   RFSN_NETWORK_ALLOWLIST=pypi.org:443,files.pythonhosted.org:443
+  RFSN_NETWORK_ALLOWLIST: ${RFSN_NETWORK_ALLOWLIST:-}
   RFSN_DNS_RESOLVER: ${RFSN_DNS_RESOLVER:-}
   # --- Docker network for sandbox containers ---
   # When the orchestrator runs inside compose, sandbox containers are
@@ -156,7 +158,7 @@ services:
       - "--port"
       - "8888"
       - "--allowlist"
-      - "${RFSN_NETWORK_ALLOWLIST:-pypi.org:443,files.pythonhosted.org:443}"
+      - "${RFSN_NETWORK_ALLOWLIST:-}"
     working_dir: /app
     volumes:
       - ./sandbox:/app/sandbox:ro
@@ -398,7 +400,8 @@ services:
   dev:
     build:
       context: .
-      dockerfile: Dockerfile.dev
+      dockerfile: Dockerfile
+      target: dev
     profiles: ["dev"]
     depends_on:
       redis:

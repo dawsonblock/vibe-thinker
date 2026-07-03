@@ -34,7 +34,7 @@ REFUSES to verify — it does not fall back to host execution. Running
 untrusted model output directly on the host is unacceptable.
 """
 
-from sandbox.base import ExecutionResult, SandboxExecutor
+from sandbox.base import ExecutionResult, SandboxExecutor, SandboxUnavailableError
 from sandbox.docker_executor import DockerSandboxExecutor
 from sandbox.local_executor import LocalSubprocessExecutor
 from sandbox.sbx_executor import DockerSbxExecutor
@@ -43,6 +43,7 @@ from sandbox.warm_pool_executor import WarmDockerPool
 __all__ = [
     "ExecutionResult",
     "SandboxExecutor",
+    "SandboxUnavailableError",
     "DockerSandboxExecutor",
     "DockerSbxExecutor",
     "LocalSubprocessExecutor",

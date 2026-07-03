@@ -61,7 +61,9 @@ from verifiers import (
     MathVerifier, CodeVerifier, FactualVerifier,
     SchemaVerifier, LogicVerifier,
 )
+from verifiers.base import VerificationResult
 from sandbox import WarmDockerPool
+from sandbox.base import SandboxUnavailableError
 from math_solver import solve as solve_math
 
 
@@ -2037,9 +2039,18 @@ class HybridReasoningOrchestrator:
             # old sequential loop — with 6 candidates and 3 warm containers,
             # verification time drops from ~1.2s to ~0.4s.
             async def _verify_one(idx: int, code: str, tests=tests):
-                result = await self.code_verifier.verify(
-                    query, code, {"unit_tests": tests}
-                )
+                try:
+                    result = await self.code_verifier.verify(
+                        query, code, {"unit_tests": tests}
+                    )
+                except SandboxUnavailableError as e:
+                    print(f"[CodeLoop] Sandbox unavailable for candidate "
+                          f"{idx}: {e}. Falling back to unverified.")
+                    result = VerificationResult(
+                        verified=False, score=0.0, method="python_exec",
+                        evidence={"candidate_code": code[:200]},
+                        error=f"sandbox unavailable: {e}",
+                    )
                 return idx, result
 
             verify_tasks = [
@@ -2182,9 +2193,18 @@ class HybridReasoningOrchestrator:
                 continue
 
             async def _repair_verify(idx: int, code: str):
-                r = await self.code_verifier.verify(
-                    query, code, {"unit_tests": tests}
-                )
+                try:
+                    r = await self.code_verifier.verify(
+                        query, code, {"unit_tests": tests}
+                    )
+                except SandboxUnavailableError as e:
+                    print(f"[CodeLoop] Sandbox unavailable for repair "
+                          f"candidate {idx}: {e}. Falling back to unverified.")
+                    r = VerificationResult(
+                        verified=False, score=0.0, method="python_exec",
+                        evidence={"candidate_code": code[:200]},
+                        error=f"sandbox unavailable: {e}",
+                    )
                 return idx, r
 
             repair_results = await asyncio.gather(

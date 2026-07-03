@@ -101,7 +101,7 @@ The most important ones:
 | `VIBE_THINKER_AGENTDB_ONLY` | `--agentdb-only` | `false` | AgentDB-only mode (no local fallback) |
 | `RFSN_ENVOY_SIDECAR` | `--envoy-sidecar` | (empty) | Launch Envoy as a child process (host mode, not used in compose) |
 | `RFSN_PROXY_EGRESS` | `--proxy-egress` | `sni-proxy:8888` | Sandbox egress proxy address (Python SNI proxy in compose) |
-| `RFSN_NETWORK_ALLOWLIST` | `--network-allowlist` | `pypi.org:443,files.pythonhosted.org:443` | Allowed sandbox egress domains |
+| `RFSN_NETWORK_ALLOWLIST` | `--network-allowlist` | (empty) | Allowed sandbox egress domains. Default empty = deny all (fail-closed). Set to `pypi.org:443,files.pythonhosted.org:443` to allow package installs. |
 | `RFSN_DOCKER_NETWORK` | `--docker-network` | `vibe-thinker_default` | Docker network for executor-spawned sandbox containers |
 | `FEDERATION_URL` | `--federation-url` | (empty) | Federation coordinator URL (multi-node) |
 | `RFSN_MAX_CONCURRENT` | `--max-concurrent` | `2` | Max concurrent jobs |
@@ -194,7 +194,9 @@ docker build -f sandbox/Dockerfile -t vibe-thinker-sandbox:latest .
 Egress from the sandbox is filtered by the Python SNI proxy (`sni-proxy`).
 Edit the `RFSN_NETWORK_ALLOWLIST` environment variable (or the
 `--network-allowlist` CLI flag) to allow the domains your code needs to reach.
-The default allow-list is `pypi.org:443,files.pythonhosted.org:443`. The
+The default allow-list is **empty** (deny all egress — fail-closed). To allow
+package installs, set `RFSN_NETWORK_ALLOWLIST=pypi.org:443,files.pythonhosted.org:443`
+in your `.env` file. The
 proxy is hardened with a read-only filesystem, dropped capabilities, no new
 privileges, non-root user, PID and memory limits, and a tmpfs `/tmp`.
 

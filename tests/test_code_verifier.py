@@ -9,6 +9,7 @@ import pytest
 
 from verifiers.code_verifier import CodeVerifier, select_executor
 from sandbox import DockerSandboxExecutor, DockerSbxExecutor, LocalSubprocessExecutor, WarmDockerPool
+from sandbox.base import SandboxUnavailableError
 
 
 @pytest.fixture
@@ -140,6 +141,16 @@ class TestSandboxSelection:
             result = select_executor(allow_unsafe=False)
             assert result is None
 
+    def test_select_executor_raises_when_requested(self):
+        """With raise_on_unavailable=True, raise SandboxUnavailableError
+        instead of returning None when no safe executor is available."""
+        with pytest.MonkeyPatch().context() as m:
+            m.setattr(DockerSandboxExecutor, "is_available", lambda self: False)
+            m.setattr(DockerSbxExecutor, "is_available", lambda self: False)
+            m.setattr(WarmDockerPool, "is_available", lambda self: False)
+            with pytest.raises(SandboxUnavailableError, match="no sandbox"):
+                select_executor(allow_unsafe=False, raise_on_unavailable=True)
+
     def test_select_executor_allows_unsafe_with_flag(self):
         """With allow_unsafe=True, fall back to LocalSubprocessExecutor."""
         with pytest.MonkeyPatch().context() as m:
@@ -187,12 +198,18 @@ class TestSandboxSelection:
 
 
 class TestRefuseWithoutSandbox:
-    """The verifier must refuse to run if no sandbox is available."""
+    """The verifier must hard-fail if no sandbox is available.
+
+    Phase 2 hardening: verify() raises SandboxUnavailableError when
+    self.executor is None and execution is attempted (unit_tests or
+    expected_output provided). This replaces the previous silent
+    return of verified=False — the verifier does NOT silently downgrade.
+    """
 
     @pytest.mark.asyncio
-    async def test_refuses_without_sandbox(self):
-        """Without a sandbox executor, the verifier returns verified=False
-        with an error explaining that no sandbox was found."""
+    async def test_raises_without_sandbox(self):
+        """Without a sandbox executor, verify() raises
+        SandboxUnavailableError when execution is attempted."""
         with pytest.MonkeyPatch().context() as m:
             m.setattr(DockerSandboxExecutor, "is_available", lambda self: False)
             m.setattr(DockerSbxExecutor, "is_available", lambda self: False)
@@ -200,29 +217,27 @@ class TestRefuseWithoutSandbox:
             v = CodeVerifier(timeout=5.0)  # no executor, no allow_unsafe
             assert v.executor is None
 
-            result = await v.verify(
-                "Run this", "print('hello')",
-                context={"expected_output": "hello"},
-            )
-            assert result.verified is False
-            assert "no sandbox executor available" in (result.error or "")
-            assert "refusing" in (result.error or "").lower()
+            with pytest.raises(SandboxUnavailableError, match="no sandbox"):
+                await v.verify(
+                    "Run this", "print('hello')",
+                    context={"expected_output": "hello"},
+                )
 
     @pytest.mark.asyncio
-    async def test_refuses_without_sandbox_even_with_tests(self):
-        """Even with unit tests, refuse without a sandbox."""
+    async def test_raises_without_sandbox_even_with_tests(self):
+        """Even with unit tests, raise SandboxUnavailableError without
+        a sandbox."""
         with pytest.MonkeyPatch().context() as m:
             m.setattr(DockerSandboxExecutor, "is_available", lambda self: False)
             m.setattr(DockerSbxExecutor, "is_available", lambda self: False)
             m.setattr(WarmDockerPool, "is_available", lambda self: False)
             v = CodeVerifier(timeout=5.0)
 
-            result = await v.verify(
-                "Write add", "def add(a,b): return a+b",
-                context={"unit_tests": "assert add(1,2)==3"},
-            )
-            assert result.verified is False
-            assert "no sandbox executor available" in (result.error or "")
+            with pytest.raises(SandboxUnavailableError, match="no sandbox"):
+                await v.verify(
+                    "Write add", "def add(a,b): return a+b",
+                    context={"unit_tests": "assert add(1,2)==3"},
+                )
 
 
 class TestExecutorEvidence:

@@ -30,7 +30,7 @@ from typing import Any, Dict, Optional
 from metrics import metrics as _metrics
 from verifiers.base import VerificationResult
 from sandbox import DockerSandboxExecutor, DockerSbxExecutor, LocalSubprocessExecutor, WarmDockerPool
-from sandbox.base import ExecutionResult, SandboxExecutor
+from sandbox.base import ExecutionResult, SandboxExecutor, SandboxUnavailableError
 
 
 def _record_sandbox_metrics(
@@ -65,6 +65,7 @@ def select_executor(
     prefer_sbx: bool = False,
     prefer_warm_pool: bool = True,
     warm_pool_size: int = 3,
+    raise_on_unavailable: bool = False,
 ) -> Optional[SandboxExecutor]:
     """Select the best available sandbox executor.
 
@@ -75,7 +76,8 @@ def select_executor(
       3. DockerSandboxExecutor (if Docker available)
       4. DockerSbxExecutor (if sbx available)
       5. LocalSubprocessExecutor (ONLY if allow_unsafe=True)
-      6. None (refuse verification)
+      6. None (refuse verification) — or raise SandboxUnavailableError
+         if raise_on_unavailable=True
 
     Args:
         allow_unsafe: if True, allow LocalSubprocessExecutor as a fallback.
@@ -85,9 +87,20 @@ def select_executor(
             DockerSandboxExecutor. Default True — warm pools are 5x faster
             for the multi-candidate code loop.
         warm_pool_size: number of warm containers to keep running.
+        raise_on_unavailable: if True and no safe executor is available
+            (and allow_unsafe is False), raise SandboxUnavailableError
+            instead of returning None. Default False for backward
+            compatibility — callers that check ``if executor is None:``
+            continue to work. New code should pass ``raise_on_unavailable=True``
+            to get the hard-fail behavior.
 
     Returns:
-        A SandboxExecutor instance, or None if no safe executor is available.
+        A SandboxExecutor instance, or None if no safe executor is available
+        (and raise_on_unavailable is False).
+
+    Raises:
+        SandboxUnavailableError: if raise_on_unavailable=True, no safe
+            executor is available, and allow_unsafe is False.
     """
     if prefer_sbx:
         sbx = DockerSbxExecutor()
@@ -109,6 +122,14 @@ def select_executor(
 
     if allow_unsafe:
         return LocalSubprocessExecutor()
+
+    if raise_on_unavailable:
+        raise SandboxUnavailableError(
+            "no sandbox executor available (Docker not running or not "
+            "installed). Refusing to run untrusted code on the host. "
+            "Install Docker, or pass allow_unsafe=True to explicitly "
+            "permit host execution for trusted code."
+        )
 
     return None
 
@@ -159,16 +180,17 @@ class CodeVerifier:
         timeout = compute_limits.get("timeout", self.timeout)
         memory_limit = compute_limits.get("memory", "128m")
 
-        # Check that we have a sandbox executor
+        # Check that we have a sandbox executor. If not, hard-fail:
+        # raise SandboxUnavailableError rather than silently returning
+        # verified=False. This is the Phase 2 hardening — the verifier
+        # does NOT silently downgrade. Callers (e.g. the orchestrator)
+        # that wish to handle this gracefully must catch the exception
+        # explicitly and fall back to unverified generation.
         if self.executor is None:
-            return VerificationResult(
-                verified=False,
-                score=0.0,
-                method="python_exec",
-                evidence={"candidate_code": answer[:200]},
-                error="no sandbox executor available; refusing to run "
-                      "untrusted code on host. Install Docker or sbx, "
-                      "or pass allow_unsafe=True explicitly.",
+            raise SandboxUnavailableError(
+                "no sandbox executor available; refusing to run "
+                "untrusted code on host. Install Docker or sbx, "
+                "or pass allow_unsafe=True explicitly."
             )
 
         # If unit tests are provided, run them against the candidate code.

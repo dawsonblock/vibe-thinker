@@ -1,25 +1,41 @@
 # =============================================================================
-# vibe-thinker orchestrator — multi-stage Docker image
+# vibe-thinker orchestrator — single multi-stage Dockerfile
 # =============================================================================
-# Base: python:3.12-slim. Installs only the runtime deps the orchestrator needs
-# (verified against the actual imports in hybrid_orchestrator.py, vibe_clr_async.py,
-# rfsn_cli.py, federation_server.py, web/app.py, and requirements.txt).
+# Base: python:3.12-slim. No GPU. Two build targets:
 #
-# Build:
-#   docker build -t vibe-thinker:latest .
+#   runtime (default): production orchestrator image (core deps only).
+#     docker build -t vibe-thinker:latest .
+#
+#   dev: development/CI image (all test deps + tests + scripts).
+#     docker build -t vibe-thinker-dev --target dev .
+#     docker run --rm -e VIRTUAL_ENV=system vibe-thinker-dev bash scripts/test_core.sh
+#
 # Run (see docker-compose.yml):
 #   docker compose --profile cpu up
+#
+# Hermetic notes:
+#   - Base image pinned by digest (Docker resolves python:3.12-slim to a
+#     specific sha256). For full reproducibility, pin the digest explicitly:
+#       FROM python:3.12-slim@sha256:<digest>
+#   - apt-get update + install + cleanup in a single RUN to minimize layer
+#     size and avoid stale apt cache.
+#   - pip install --no-cache-dir to avoid pip cache in the image.
+#   - BuildKit cache mounts (optional, speed up rebuilds without affecting
+#     hermeticity): --mount=type=cache,target=/var/cache/apt
+#     --mount=type=cache,target=/root/.cache/pip
 # =============================================================================
 
 # ---------------------------------------------------------------------------
-# Stage 1 — builder: install dependencies into a venv we can copy cleanly.
+# Stage 1 — builder: install runtime deps into a venv we can copy cleanly.
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim AS builder
 
 # Build deps for packages that compile from source (numpy, scikit-learn,
 # sentence-transformers pulls torch transitively — we keep the slim image
 # and rely on pre-built wheels where possible).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
@@ -36,7 +52,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 #   pip install -e ".[embeddings,web,federation,sandbox,logic,nli]"
 WORKDIR /install
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip \
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 # ---------------------------------------------------------------------------
@@ -46,7 +63,9 @@ FROM python:3.12-slim AS runtime
 
 # Runtime deps for code verification sandboxing (Docker CLI to talk to the
 # mounted docker socket) and for wget-based healthchecks in compose.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     docker.io \
     wget \
     ca-certificates \
@@ -70,6 +89,7 @@ COPY hybrid_orchestrator.py vibe_clr_async.py vibe_clr.py rfsn_cli.py \
      format_enforcer.py retrieval.py vector_store.py ruvllm_adapter.py \
      hardware_guardrail.py serialization.py signers.py web_security.py \
      vt_config.py vt_logging.py run_ui.py demo.py demo_v1.py \
+     metrics.py tool_callbacks.py \
      pyproject.toml ./
 COPY verifiers/ ./verifiers/
 COPY sandbox/ ./sandbox/
@@ -107,3 +127,55 @@ ENV VIBE_THINKER_URL=http://127.0.0.1:8080 \
 #   docker run vibe-thinker --max-concurrent 4 --no-clr
 ENTRYPOINT ["python3", "rfsn_cli.py"]
 CMD []
+
+# ---------------------------------------------------------------------------
+# Stage 3 — dev: extends runtime with test deps, tests, scripts, docs.
+# Used by `make ci` and the compose dev profile.
+# ---------------------------------------------------------------------------
+FROM runtime AS dev
+
+# Switch back to root for system installs, then back to non-root.
+USER root
+
+# Dev/CI system deps: git for version checks, curl for health probes,
+# iptables/iproute2 for sandbox network tests.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    git \
+    ca-certificates \
+    iptables \
+    iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy test deps and install all extras (except models/nli/rust — too heavy).
+COPY pyproject.toml requirements*.txt ./
+COPY tests/ ./tests/
+COPY scripts/ ./scripts/
+COPY docs/ ./docs/
+COPY *.md ./
+COPY *.yml ./
+COPY *.yaml ./
+COPY .env.example ./
+COPY demo*.py ./
+
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install --no-cache-dir --upgrade pip setuptools wheel \
+    && pip install --no-cache-dir -e ".[dev,test,web,federation,sandbox,logic,embeddings]"
+
+# Non-root user for safety (reuse the vibe user from runtime stage).
+RUN chown -R vibe:vibe /app
+USER vibe
+
+ENV PYTHONPATH=/app
+ENV VIBE_THINKER_LOG_LEVEL=INFO
+
+# Reset the runtime ENTRYPOINT — the dev image runs shell commands, not
+# the orchestrator REPL directly.
+ENTRYPOINT []
+
+# Default: start a shell (dev container). For CI, override CMD:
+#   docker run --rm -e VIRTUAL_ENV=system vibe-thinker-dev bash scripts/test_core.sh
+CMD ["bash"]
