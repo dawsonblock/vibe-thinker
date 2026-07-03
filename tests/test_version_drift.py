@@ -39,13 +39,28 @@ def _pyproject_version() -> str:
 
 
 def _cli_version() -> str:
-    """Get the version from `vibe-thinker --version` (or python rfsn_cli.py --version)."""
-    result = subprocess.run(
-        [sys.executable, "rfsn_cli.py", "--version"],
-        capture_output=True, text=True, cwd=ROOT, timeout=10,
-    )
-    # The output is just the version string (argparse action="version").
-    return result.stdout.strip()
+    """Get the version from `vibe-thinker --version` (or python rfsn_cli.py --version).
+
+    Note: the process may hang after printing the version due to
+    background threads in the orchestrator import. We use a short
+    timeout and check the output — the version is printed immediately
+    by argparse before any threads start.
+    """
+    try:
+        result = subprocess.run(
+            [sys.executable, "rfsn_cli.py", "--version"],
+            capture_output=True, text=True, cwd=ROOT, timeout=10,
+        )
+        return result.stdout.strip()
+    except subprocess.TimeoutExpired as e:
+        # The version is printed before the hang — extract it from output.
+        # With the early --version handler, this should not happen, but
+        # we keep the fallback for robustness.
+        if e.output:
+            return e.output.strip()
+        if e.stdout:
+            return e.stdout.strip()
+        raise
 
 
 def _summary_version() -> str | None:

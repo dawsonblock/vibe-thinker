@@ -43,6 +43,24 @@ import shlex
 import subprocess
 import sys
 
+# --- Early --version handling (before heavy imports) ---
+# Importing hybrid_orchestrator pulls in torch and other heavy deps
+# that start background threads, preventing clean process exit. By
+# handling --version here, we avoid the hang for the common case of
+# `vibe-thinker --version`.
+if "--version" in sys.argv:
+    # Parse the version without importing the full package.
+    try:
+        import tomllib
+    except ImportError:
+        import tomli as tomllib
+    _ROOT = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(_ROOT, "pyproject.toml"), "rb") as _f:
+        _data = tomllib.load(_f)
+    print(_data["project"]["version"])
+    sys.stdout.flush()
+    os._exit(0)
+
 from hybrid_orchestrator import HybridReasoningOrchestrator
 from rfsn_job_queue import JobQueue
 from federated_queue import make_job_queue
@@ -1053,21 +1071,42 @@ def main() -> None:
     # This avoids needing subparsers (which would complicate the existing
     # REPL arg structure). When invoked, the subcommand runs and exits
     # without starting the REPL.
+    #
+    # We use os._exit() instead of sys.exit() for subcommands because
+    # importing hybrid_orchestrator starts background threads (e.g. the
+    # trajectory store's async loop) that prevent clean process exit.
+    # os._exit() bypasses Python's shutdown sequence — we flush stdout/
+    # stderr first to avoid losing output.
     if len(sys.argv) > 1:
         sub = sys.argv[1]
         if sub == "finalize-migration":
             sys.argv = [sys.argv[0]] + sys.argv[2:]
-            sys.exit(_run_finalize_migration())
+            rc = _run_finalize_migration()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(rc)
         if sub == "doctor":
-            sys.exit(_run_doctor())
+            rc = _run_doctor()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(rc)
         if sub == "smoke":
-            sys.exit(_run_smoke())
+            rc = _run_smoke()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(rc)
         if sub == "metrics":
             sys.argv = [sys.argv[0]] + sys.argv[2:]
-            sys.exit(_run_metrics())
+            rc = _run_metrics()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(rc)
         if sub == "run":
             sys.argv = [sys.argv[0]] + sys.argv[2:]
-            sys.exit(_run_one_shot())
+            rc = _run_one_shot()
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(rc)
 
     try:
         asyncio.run(_amain())

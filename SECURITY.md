@@ -28,6 +28,20 @@ explicitly allowed — local subprocesses (`LocalSubprocessExecutor`).
   the kernel syscall surface to only what CPython 3.12 needs (I/O, memory,
   threads, signals, sockets). Blocks `ptrace`, `mount`, `reboot`, `kexec`,
   `perf_event_open`, `bpf`, etc. Applied to all sandbox containers, the
+  compose `sni-proxy` service, and the Envoy sidecar. Fail-open: if the
+  profile file is missing, falls back to Docker's default seccomp.
+- **Strict seccomp profile** (`sandbox/python-sandbox-seccomp-strict.json`,
+  opt-in via `RFSN_SECCOMP_PROFILE=strict`): Chrome-default-level syscall
+  filtering. Removes additional dangerous syscalls that the standard
+  profile allows but pure Python code execution doesn't need: `unshare`,
+  `setns`, `pivot_root`, `swapon`/`swapoff`, `iopl`/`ioperm`,
+  `create_module`/`init_module`/`finit_module`/`delete_module`, `acct`,
+  `syslog`, `settimeofday`/`stime`, `personality`, `uselib`,
+  `name_to_handle_at`/`open_by_handle_at`, `clock_settime`,
+  `sethostname`/`setdomainname`, `lookup_dcookie`,
+  `process_vm_readv`/`process_vm_writev`, `kcmp`, `kexec_file_load`.
+  The standard profile remains the default to avoid breaking legitimate
+  operations that need these syscalls.
   warm pool, the gateway container, and the compose `sni-proxy` service.
 - Timeout enforcement (default 5s, configurable).
 - `LocalSubprocessExecutor` requires explicit `allow_unsafe=True`.

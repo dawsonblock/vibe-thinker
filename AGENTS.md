@@ -111,6 +111,10 @@
 - Feature flags: `python3 -m pytest tests/test_feature_flags.py -q` (FEATURE_RUVLLM/FEATURE_FEDERATION/FEATURE_WEBUI)
 - Prod surface (/ask + run): `python3 -m pytest tests/test_prod_surface.py -q` (POST /ask, vibe-thinker run, /api/health)
 - Debt-cap check: `bash scripts/check_debt_cap.sh` (core LOC / test LOC ratio; fails if > 2.0)
+- Package shim: `python3 -m pytest tests/test_package_shim.py -q` (vibe_thinker/ re-exports root modules)
+- Seccomp profiles: `python3 -m pytest tests/test_seccomp_profiles.py -q` (strict profile blocks dangerous syscalls)
+- E2e scaffold: `python3 -m pytest tests/test_e2e_scaffold.py -q` (Cypress config files exist and are valid)
+- RFC 3161 timestamping: `python3 -m pytest tests/test_timestamp_authority.py -q` (TSA request building + verification)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`
 - Sandbox nonce anti-spoofing: `python3 -m pytest tests/test_code_verifier.py::TestNonceAntiSpoofing -q`

@@ -191,6 +191,7 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["."]
 include = [
+    "vibe_thinker*",
     "verifiers*",
     "sandbox*",
     "web*",

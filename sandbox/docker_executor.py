@@ -119,16 +119,33 @@ _SECCOMP_PROFILE = os.path.join(
     "sandbox", "python-sandbox-seccomp.json",
 )
 
+_SECCOMP_PROFILE_STRICT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "sandbox", "python-sandbox-seccomp-strict.json",
+)
+
 
 def _seccomp_arg() -> list:
     """Return the --security-opt seccomp=... arg, or [] if profile is absent.
 
-    Fail-open: if the profile file is missing (e.g. wheel-only install without
-    data files), we skip the custom seccomp and fall back to Docker's default
-    profile rather than blocking all sandbox execution.
+    Profile selection (opt-in strict mode):
+      - ``RFSN_SECCOMP_PROFILE=strict`` → use the Chrome-default-level
+        strict profile (blocks ptrace, mount, bpf, unshare, setns,
+        pivot_root, etc. — see ``python-sandbox-seccomp-strict.json``).
+      - Default (unset or any other value) → use the standard profile.
+
+    Fail-open: if the selected profile file is missing (e.g. wheel-only
+    install without data files), we skip the custom seccomp and fall
+    back to Docker's default profile rather than blocking all sandbox
+    execution.
     """
-    if os.path.isfile(_SECCOMP_PROFILE):
-        return ["--security-opt", f"seccomp={_SECCOMP_PROFILE}"]
+    profile_env = os.environ.get("RFSN_SECCOMP_PROFILE", "").lower()
+    if profile_env == "strict":
+        profile_path = _SECCOMP_PROFILE_STRICT
+    else:
+        profile_path = _SECCOMP_PROFILE
+    if os.path.isfile(profile_path):
+        return ["--security-opt", f"seccomp={profile_path}"]
     return []
 
 
