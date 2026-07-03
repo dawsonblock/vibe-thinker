@@ -1,5 +1,5 @@
-vibe-thinker v0.4.6a9 — proof bundle environment
-timestamp: 2026-07-02T06:52:59Z
+vibe-thinker v0.4.7a0 — proof bundle environment
+timestamp: 2026-07-03T20:03:47Z
 host: Darwin 25.2.0 arm64
 python: Python 3.12.0
 shell: /bin/zsh

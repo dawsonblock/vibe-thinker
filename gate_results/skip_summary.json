@@ -1,0 +1,10 @@
+{
+  "docker": "ran/pass",
+  "rust": "ran/pass",
+  "embeddings": "ran/pass",
+  "federation": "skipped/missing redis-server",
+  "wasmtime": "ran/pass",
+  "wheel": "ran/pass",
+  "nli": "ran/pass",
+  "sandbox_gateway": "skipped/requires enforced-gateway Docker fixture"
+}

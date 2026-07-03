@@ -327,20 +327,29 @@ class AgentDBVectorStore:
         synchronous cache code, so we use asyncio.run() to bridge.
 
         For high-throughput async callers, use :meth:`_post_async` instead.
+
+        This method is safe to call from inside a running event loop: it
+        detects the loop and runs the coroutine in a fresh thread with
+        its own loop. The coroutine factory is passed (not a pre-created
+        coroutine) to avoid "coroutine was never awaited" RuntimeWarnings
+        when the asyncio.run() path is skipped due to a running loop.
         """
         import asyncio
+        import concurrent.futures
+        # Pass a factory, not a pre-created coroutine. This avoids creating
+        # a coroutine object that gets abandoned (and GC'd with a
+        # RuntimeWarning) when asyncio.run() raises RuntimeError because
+        # a loop is already running.
+        factory = lambda: self._post_async(path, payload)  # noqa: E731
         try:
-            return asyncio.run(self._post_async(path, payload))
+            asyncio.get_running_loop()
         except RuntimeError:
-            # There IS a running event loop (we're inside async code) —
-            # asyncio.run() refuses to nest. Fall back to a fresh thread
-            # with its own event loop.
-            import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(
-                    asyncio.run, self._post_async(path, payload)
-                )
-                return future.result()
+            # No running loop — safe to use asyncio.run() directly.
+            return asyncio.run(factory())
+        # There IS a running loop — run in a fresh thread with its own loop.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(asyncio.run, factory())
+            return future.result()
 
     async def _post_async(
         self, path: str, payload: Dict[str, Any]

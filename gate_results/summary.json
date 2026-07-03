@@ -1,8 +1,14 @@
 {
-  "version": "0.4.6a9",
+  "version": "0.4.7a0",
   "alpha_ready": true,
-  "production_ready": false,
   "release_ready": true,
+  "production_ready": false,
+  "all_required_gates_passed": true,
+  "optional_gates_skipped": [
+    "federation: skipped/missing redis-server",
+    "sandbox_gateway: skipped/requires enforced-gateway Docker fixture"
+  ],
   "clean_zip_passed": true,
-  "proof_bundle_passed": true
+  "proof_bundle_passed": true,
+  "skip_summary": "gate_results/skip_summary.json"
 }

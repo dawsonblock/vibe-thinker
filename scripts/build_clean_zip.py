@@ -116,6 +116,7 @@ _INCLUDE_NONPY_FILES = [
     "README.md", "LICENSE", "pyproject.toml", "AGENTS.md", "CHANGELOG.md",
     "requirements.txt", "requirements-core.txt", "requirements-dev.txt",
     "requirements-embeddings.txt", "requirements-federation.txt",
+    "requirements-web.txt",
     "requirements-sandbox.txt", "requirements-models.txt",
     "requirements-legacy-full.txt",
     ".env.example", ".gitignore", ".dockerignore",

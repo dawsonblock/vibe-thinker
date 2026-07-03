@@ -101,6 +101,12 @@
 - Trajectory synthesis: `python3 -m pytest tests/test_trajectory_synthesis.py -q`
 - AgentDB migration: `python3 -m pytest tests/test_migration.py -q`
 - Network allow-listing: `python3 -m pytest tests/test_network_allowlist.py -q`
+- Sandbox bypass tests (ENFORCED_GATEWAY): `python3 -m pytest tests/test_sandbox_bypass.py -q` (10 hostile network bypass attempts; requires Docker + sandbox image)
+- Version-drift test: `python3 -m pytest tests/test_version_drift.py -q` (pyproject vs CLI vs summary.json vs ZIP filename)
+- AgentDB async no-leak: `python3 -m pytest tests/test_agentdb_async.py -q` (RuntimeWarning as failure)
+- Proof bundle verification gate: `bash scripts/verify_proof_bundle.sh` (compileall + ruff + doctor + smoke + version-drift + 18 critical-path test files)
+- Coverage gate: `bash scripts/test_coverage.sh` (>=80% on core spine modules; current: 86.25%)
+- Verifier fuzz tests: `python3 -m pytest tests/test_fuzz_verifiers.py -q` (Hypothesis; use `--hypothesis-profile=ci` for 10k examples)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`
 - Sandbox nonce anti-spoofing: `python3 -m pytest tests/test_code_verifier.py::TestNonceAntiSpoofing -q`

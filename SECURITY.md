@@ -31,6 +31,22 @@ explicitly allowed — local subprocesses (`LocalSubprocessExecutor`).
   warm pool, the gateway container, and the compose `sni-proxy` service.
 - Timeout enforcement (default 5s, configurable).
 - `LocalSubprocessExecutor` requires explicit `allow_unsafe=True`.
+- `SandboxUnavailableError`: when no sandbox executor is available,
+  `CodeVerifier.verify()` hard-fails instead of silently returning
+  `verified=False`. The orchestrator catches this and falls back to
+  unverified generation (never to host execution).
+- **Sandbox bypass tests** (`tests/test_sandbox_bypass.py`): 10 hostile
+  network bypass attempts are tested against ENFORCED_GATEWAY mode —
+  raw socket to public IP, cloud metadata (169.254.169.254), private LAN,
+  DNS exfiltration, HTTPS ignoring proxy env vars, CONNECT target
+  mismatch, SNI mismatch, IPv6 egress, host-mounted path access, and
+  background process persistence. All must be blocked. Run with:
+  `python3 -m pytest tests/test_sandbox_bypass.py -q` (requires Docker +
+  `vibe-thinker-sandbox:latest` image).
+- **Sandbox violation tests** (`tests/test_sandbox_violation.py`):
+  destructive operations (`rm -rf /`, `shutil.rmtree('/')`, writes to
+  `/etc/passwd` and `/evil`) are proven blocked by the read-only
+  filesystem + non-root user + dropped capabilities.
 
 **Known gaps:**
 - No syscall audit/logging (seccomp is enforcement-only, no `SCMP_ACT_LOG`
