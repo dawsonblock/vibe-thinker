@@ -180,6 +180,19 @@ def client():
     return TestClient(app)
 
 
+@pytest.fixture
+def client_no_claim_gate():
+    """TestClient with claim-gating disabled (claim_floor=0.0).
+
+    Used by tests that need to drive a worker's reputation below the
+    floor by repeatedly claiming+completing with the same bad worker.
+    With the default claim floor, a below-floor worker can't claim again.
+    """
+    from fastapi.testclient import TestClient
+    app = create_federation_app(claim_floor=0.0)
+    return TestClient(app)
+
+
 class TestFederationApp:
     @pytest.fixture
     def client(self):
@@ -354,7 +367,8 @@ class TestReputationEndpoints:
         score = next(v["score"] for k, v in ids.items() if k.startswith("wid:w1"))
         assert score > 0.7  # verified=True nudged it up
 
-    def test_complete_verified_false_drops_reputation(self, client):
+    def test_complete_verified_false_drops_reputation(self, client_no_claim_gate):
+        client = client_no_claim_gate
         client.post("/submit", json={"job_id": "r2", "query": "q"})
         client.post("/claim", json={"worker_id": "w-bad"})
         for _ in range(4):  # repeat to push below floor
@@ -376,8 +390,9 @@ class TestReputationEndpoints:
         score = next(v["score"] for k, v in ids.items() if k.startswith("wid:w-bad"))
         assert score < 0.3  # below gossip floor
 
-    def test_sona_sync_downweights_low_reputation_node(self, client):
+    def test_sona_sync_downweights_low_reputation_node(self, client_no_claim_gate):
         """A node below the gossip floor has its SONA patterns discarded."""
+        client = client_no_claim_gate
         # Drive w-bad below the floor.
         for i in range(5):
             client.post("/submit", json={"job_id": f"s{i}", "query": "q"})
@@ -419,6 +434,76 @@ class TestReputationEndpoints:
         assert body["imported"] == 1
         assert body["skipped"] == 0
         assert body["reputation_downweight"] > 0.0
+
+
+class TestReputationGatedClaims:
+    """Tests for the v3.2.2 reputation-gated job claim endpoint.
+
+    A worker below the claim floor is barred from claiming jobs — this
+    extends the Sybil-resistant reputation system from gossip-only to
+    job distribution.
+    """
+
+    def test_new_worker_can_claim(self, client):
+        """A new worker (default reputation 0.7) is above the floor and
+        can claim immediately."""
+        client.post("/submit", json={"job_id": "gc1", "query": "q"})
+        resp = client.post("/claim", json={"worker_id": "w-new"})
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "claimed"
+
+    @pytest.mark.asyncio
+    async def test_can_claim_method(self):
+        """Unit test for ReputationStore.can_claim."""
+        from federation_server import ReputationStore
+        r = ReputationStore()
+        # New identity: default 0.7, above floor 0.3 -> can claim.
+        assert await r.can_claim("new-node", floor=0.3) is True
+        # Drive below floor.
+        for _ in range(4):
+            await r.record_outcome("bad-node", -2.0)
+        assert await r.can_claim("bad-node", floor=0.3) is False
+        # floor=0.0 disables the gate.
+        assert await r.can_claim("bad-node", floor=0.0) is True
+
+    def test_claim_returns_403_for_low_reputation(self):
+        """Integration: a gated app returns 403 when a below-floor worker
+        tries to claim.
+
+        The /complete endpoint updates reputation based on the worker_id
+        in the complete body (not the claimer), so w-bad's reputation
+        drops when it completes jobs claimed by w-good with bad results.
+        Once below the floor, w-bad is blocked from claiming.
+        """
+        from fastapi.testclient import TestClient
+        app = create_federation_app(claim_floor=0.3)
+        client = TestClient(app)
+        # Submit + claim jobs with w-good; w-bad completes with bad results.
+        for i in range(5):
+            client.post("/submit", json={"job_id": f"hr{i}", "query": "q"})
+            client.post("/claim", json={"worker_id": "w-good"})
+            client.post("/complete", json={
+                "job_id": f"hr{i}",
+                "worker_id": "w-bad",
+                "result": {"answer": "wrong", "verified": False},
+            })
+        # w-bad's reputation should now be below the floor.
+        resp = client.get("/api/reputation")
+        ids = resp.json()["identities"]
+        score = next(v["score"] for k, v in ids.items() if k.startswith("wid:w-bad"))
+        assert score < 0.3
+        # w-bad tries to claim — should get 403.
+        client.post("/submit", json={"job_id": "hr-final", "query": "q"})
+        resp = client.post("/claim", json={"worker_id": "w-bad"})
+        assert resp.status_code == 403
+        body = resp.json()
+        assert body["error"] == "reputation_below_floor"
+        assert "reputation" in body
+        assert "claim_floor" in body
+        # w-good can still claim.
+        resp = client.post("/claim", json={"worker_id": "w-good"})
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "claimed"
 
 
 class TestExtractIdentity:

@@ -11,7 +11,7 @@ jobs:
   gate-matrix:
     name: Full gate matrix (Docker-in-Docker)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -19,10 +19,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Rust toolchain (for ruvllm gate)
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Install base deps
         run: |
-          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pip setuptools wheel build
           python -m pip install -e ".[dev,test]"
+          python -m pip install bandit pip-audit
+
+      - name: Install Trivy
+        run: |
+          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
+          echo "deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq trivy
 
       - name: Compile check
         run: python -m compileall -q .
@@ -30,57 +40,20 @@ jobs:
       - name: Lint gate (ruff)
         run: ruff check .
 
-      # ── Core gate (fast, no Docker needed) ──
-      - name: Core gate
-        run: bash scripts/test_core.sh
+      # ── Canonical gate matrix ──
+      # Calls scripts/test_gate_matrix.sh — the single source of truth.
+      # This eliminates drift between local and CI gates. The script runs
+      # every gate (core, local, release, zip-release, compose, docker,
+      # embeddings, federation, ruvllm, hygiene, capstone, bandit, pip-audit),
+      # reports PASS/FAIL/SKIP per gate, and exits nonzero on any FAIL.
+      # Gates whose prerequisites are missing report SKIP, not FAIL.
+      - name: Full gate matrix
+        run: bash scripts/test_gate_matrix.sh --keep-going
 
-      # ── Broad local gate (core markers, ~70s) ──
-      - name: Broad local gate
-        run: bash scripts/test_local.sh
-
-      # ── Hygiene + web security + job queue ──
-      - name: Hygiene + web + queue tests
-        run: python -m pytest tests/test_release_zip_hygiene.py tests/test_web_security.py tests/test_job_queue.py tests/test_demo_logistics.py -q
-
-      # ── Docker sandbox gate (needs Docker) ──
-      - name: Docker sandbox gate
-        run: bash scripts/test_docker.sh
-
-      # ── Federation/web gate (needs FastAPI + Redis/fakeredis) ──
-      - name: Federation/web gate
-        run: bash scripts/test_federation.sh
-
-      # ── Embeddings gate (needs sentence-transformers + numpy + sklearn) ──
-      - name: Embeddings gate
-        run: bash scripts/test_embeddings.sh
-
-      # ── Compose sidecar gate (needs Docker Compose) ──
-      - name: Compose sidecar gate
-        run: bash scripts/test_compose.sh
-
-      # ── Capstone demo (needs all demo deps) ──
-      - name: Capstone logistics demo
-        run: |
-          python -m pip install -e ".[dev,test,web,federation,sandbox]"
-          python demo_logistics.py --json-out gate_results/demo_logistics.json
-          python -m json.tool gate_results/demo_logistics.json > /dev/null
-
-      # ── Security scans (bandit + trivy) ──
-      # Full scan is informational (writes JSON for the proof bundle).
-      # The targeted scan of security-critical dirs FAILS on HIGH severity
-      # issues at MEDIUM+ confidence. Currently 0 HIGH findings — this
-      # gate catches future regressions in verifier/sandbox/web code.
-      - name: Bandit security scan
-        run: |
-          python -m pip install bandit
-          bandit -r . -f json -o gate_results/bandit.json || true
-          bandit -r verifiers/ sandbox/ web/ -lll -ii
-
+      # ── Trivy container scan (CI-only, needs Docker image build) ──
+      # Not in the local script because it requires building a Docker image.
       - name: Trivy container scan
         run: |
-          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-          echo "deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
-          sudo apt-get update -qq && sudo apt-get install -y -qq trivy
           docker build -t vibe-thinker-sandbox:latest -f sandbox/Dockerfile .
           # Container image scan FAILS on HIGH/CRITICAL vulns.
           trivy image --severity HIGH,CRITICAL --exit-code 1 vibe-thinker-sandbox:latest
@@ -94,7 +67,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gate-results
-          path: gate_results/
+          path: |
+            dist/gate_matrix_*.log
+            dist/gate_matrix_*_*.log
+            gate_results/
           if-no-files-found: warn
 
   # Summary job — fails the workflow if any gate failed

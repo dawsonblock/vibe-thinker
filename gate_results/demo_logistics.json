@@ -147,7 +147,7 @@
         {
           "vehicle": "V0",
           "stops": "base -> P2 -> base",
-          "workers": "W4, W2",
+          "workers": "W2, W4",
           "depart": "09:35",
           "return": "11:10",
           "travel_min": 50
@@ -163,7 +163,7 @@
         {
           "vehicle": "V2",
           "stops": "base -> P1 -> P4 -> base",
-          "workers": "W1, W7",
+          "workers": "W7, W1",
           "depart": "08:40",
           "return": "14:00",
           "travel_min": 70
@@ -426,7 +426,7 @@
         {
           "vehicle": "V0",
           "stops": "base -> P2 -> base",
-          "workers": "W4, W2",
+          "workers": "W2, W4",
           "depart": "09:35",
           "return": "11:10",
           "travel_min": 50
@@ -442,7 +442,7 @@
         {
           "vehicle": "V2",
           "stops": "base -> P1 -> P5 -> base",
-          "workers": "W1, W7",
+          "workers": "W7, W1",
           "depart": "08:40",
           "return": "11:43",
           "travel_min": 56

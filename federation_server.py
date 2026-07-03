@@ -285,6 +285,11 @@ _REP_DEFAULT = 0.7
 # (its patterns are not broadcast to the swarm). Above it, the downweight
 # factor is the reputation itself (so a 0.5-rep node's patterns count half).
 _REP_GOSSIP_FLOOR = 0.3
+# Below this reputation, a node is barred from claiming jobs. Same threshold
+# as the gossip floor by default, but a separate constant so claim-gating can
+# be tuned independently (e.g. stricter than gossip). Set to 0.0 to disable
+# claim-gating (used by tests that need to drive a node's reputation down).
+_REP_CLAIM_FLOOR = 0.3
 
 
 class ReputationStore:
@@ -338,6 +343,19 @@ class ReputationStore:
         """
         score = await self.get_score(identity)
         return 0.0 if score < self._floor else score
+
+    async def can_claim(self, identity: str, floor: float) -> bool:
+        """Return True if ``identity`` is trusted enough to claim jobs.
+
+        A floor of 0.0 disables the gate (always True). Otherwise the
+        identity's current score must be >= ``floor``. New identities
+        start at ``_REP_DEFAULT`` (0.7), well above the default floor of
+        0.3, so legitimate new nodes can claim immediately.
+        """
+        if floor <= 0.0:
+            return True
+        score = await self.get_score(identity)
+        return score >= floor
 
     async def snapshot(self) -> Dict[str, Dict[str, float]]:
         """Return {identity: {score, count}} for diagnostics/admin."""
@@ -835,6 +853,7 @@ def create_federation_app(
     allowed_origins: Optional[List[str]] = None,
     rate_limit_per_minute: int = 0,
     max_request_body_bytes: int = 0,
+    claim_floor: float = _REP_CLAIM_FLOOR,
 ) -> FastAPI:
     """Create the federation server FastAPI app.
 
@@ -852,6 +871,9 @@ def create_federation_app(
         allowed_origins: CORS allowed origins. None = localhost only.
         rate_limit_per_minute: Max requests per IP per minute. 0 = disabled.
         max_request_body_bytes: Max request body size. 0 = disabled.
+        claim_floor: Minimum reputation for a worker to claim jobs.
+            Defaults to ``_REP_CLAIM_FLOOR`` (0.3). Set to 0.0 to disable
+            claim-gating (e.g. tests that drive a node's reputation down).
     """
     if state is None:
         state = InMemoryFederationState()
@@ -1013,6 +1035,21 @@ def create_federation_app(
                 {"error": "worker_id must be alphanumeric/underscore/hyphen/dot, "
                  f"max {_MAX_WORKER_ID_LEN} chars"},
                 status_code=400,
+            )
+        # v3.2.2: reputation-gated claims. A worker below the claim floor
+        # cannot claim jobs — this extends the Sybil-resistant reputation
+        # system from gossip-only to job distribution. New identities start
+        # at _REP_DEFAULT (0.7), well above the default floor (0.3).
+        identity = _extract_identity(req, worker_id)
+        if not await reputation.can_claim(identity, claim_floor):
+            score = await reputation.get_score(identity)
+            return JSONResponse(
+                {"error": "reputation_below_floor",
+                 "message": f"worker reputation {score:.3f} is below the "
+                            f"claim floor {claim_floor:.3f}",
+                 "reputation": score,
+                 "claim_floor": claim_floor},
+                status_code=403,
             )
         job = await state.claim(worker_id)
         if job is None:

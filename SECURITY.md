@@ -194,7 +194,8 @@ report results back.
 - mTLS authentication (`--mtls-cert`, `--mtls-key`, `--mtls-ca`) —
   worker identity is the cert CN/fingerprint, not self-asserted.
 - Sybil-resistant reputation store (EMA scoring, floor=0.3, below-floor
-  gossip is downweighted to 0).
+  gossip is downweighted to 0, below-floor workers are blocked from
+  claiming jobs via HTTP 403).
 - Zombie claim detection — heartbeat-based reaper re-queues stale claims
   (default 300s timeout).
 - State-transition guard — prevents overwriting completed jobs.
@@ -215,6 +216,7 @@ report results back.
 - **cargo-audit** — Rust dependency vulnerability scanning (CI)
 - **Bandit** — Python security linter (CI, `gate-matrix.yml`)
 - **Trivy** — container image + filesystem vulnerability scanning (CI)
+- **pip-audit** — Python dependency vulnerability scanning (CI gate matrix)
 - **Hypothesis** — property-based fuzz testing for parsers
   (`tests/test_fuzz_parsers.py`, `make test-fuzz`)
 - **pytest-timeout** — test timeout enforcement (60s default)

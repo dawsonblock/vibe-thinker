@@ -25,6 +25,13 @@
     are missing — Docker/Redis/Rust/optional extras — report SKIP, not
     FAIL; `--keep-going` runs all gates instead of aborting on first
     failure). This is the "run and capture the full gate matrix" command.
+    The 13 gates: core, local, release, zip-release, compose, docker,
+    embeddings, federation, ruvllm, hygiene (zip+web+queue+demo tests),
+    capstone (demo_logistics.py), bandit (security scan of verifiers/
+    sandbox/web/), pip-audit (supply-chain vuln scan). CI
+    (`.github/workflows/gate-matrix.yml`) calls this script directly —
+    no drift between local and CI gates. Trivy container image scan is
+    CI-only (requires Docker image build).
 - **ZIP release build + self-test**:
   - **Two official artifacts (freeze plan):**
     - **Artifact A — clean source release:**
@@ -71,7 +78,7 @@
 - v3.2 verifier golden-set regression suite: `python3 -m pytest tests/test_verifier_golden_set.py -q`
 - v3.2 tool-callback scaffold: `python3 -m pytest tests/test_tool_callbacks.py -q`
 - v3.2 train-lora diversity stats + gate: `python3 -m pytest tests/test_train_lora.py -q`
-- v3.2 federation reputation (Sybil-resistant): `python3 -m pytest tests/test_federation_server.py::TestReputationStore tests/test_federation_server.py::TestReputationEndpoints tests/test_federation_server.py::TestExtractIdentity -q`
+- v3.2 federation reputation (Sybil-resistant): `python3 -m pytest tests/test_federation_server.py::TestReputationStore tests/test_federation_server.py::TestReputationEndpoints tests/test_federation_server.py::TestReputationGatedClaims tests/test_federation_server.py::TestExtractIdentity -q`
 - v3.2 wasmtime fuel + wall-clock: `python3 -m pytest tests/test_static_analysis.py::TestWasmtimeFuel -q`
 - v3.2 static-fallback gate: `python3 -m pytest tests/test_static_analysis.py::TestStaticFallbackGate -q`
 - v3.2 CommonMark fence matcher: `python3 -m pytest tests/test_routing.py::TestExtractPythonBlock -q`
@@ -1625,7 +1632,11 @@ prevents Sybil attacks: one cert = one reputation; minting new
 from the result's INDEPENDENT `verified` verdict (True: +1, False: -2
 [hallucination is worst], error: -1). `/api/sona/sync` downweights a
 low-reputation node's gossip imports (0 below floor 0.3, else the score
-itself) so hallucinated patterns don't propagate. `/api/reputation`
+itself) so hallucinated patterns don't propagate. `/claim` rejects
+workers below the claim floor (`_REP_CLAIM_FLOOR` = 0.3) with HTTP 403
+— this extends Sybil resistance from gossip-only to job distribution.
+`claim_floor=0.0` disables the gate (used by tests that drive reputation
+down). New identities start at 0.7, well above the floor. `/api/reputation`
 diagnostic endpoint returns the per-identity snapshot. A single failure
 does NOT zero a good node (EMA with alpha=0.3 needs ~3 consecutive bad
 outcomes to drop from 1.0 to ~0.4).

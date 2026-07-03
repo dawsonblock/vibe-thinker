@@ -45,6 +45,10 @@ GATES=(
     "embeddings|bash scripts/test_embeddings.sh|python3 -c 'import sentence_transformers' 2>/dev/null"
     "federation|bash scripts/test_federation.sh|python3 -c 'import fastapi, httpx' 2>/dev/null"
     "ruvllm|bash scripts/check_ruvllm.sh|command -v cargo >/dev/null 2>&1"
+    "hygiene|python3 -m pytest tests/test_release_zip_hygiene.py tests/test_web_security.py tests/test_job_queue.py tests/test_demo_logistics.py -q|python3 -c 'import pytest, fastapi' 2>/dev/null"
+    "capstone|python3 demo_logistics.py --json-out gate_results/demo_logistics.json && python3 -m json.tool gate_results/demo_logistics.json > /dev/null|python3 -c 'import fastapi' 2>/dev/null"
+    "bandit|bandit -r verifiers/ sandbox/ web/ -lll -ii|command -v bandit >/dev/null 2>&1"
+    "pip-audit|python3 -c \"import tomllib,re; d=tomllib.load(open('pyproject.toml','rb')); deps=list(d['project'].get('dependencies',[])); [deps.extend(v) for v in d['project'].get('optional-dependencies',{}).values()]; [print(re.split(r'[<>=!~\\[]',dep)[0].strip()) for dep in deps if dep.strip()]\" | sort -u | pip-audit -r /dev/stdin --desc --ignore-vuln GHSA-w8v5-vhqr-4h9v|command -v pip-audit >/dev/null 2>&1"
 )
 
 declare -a NAMES RESULTS REASONS
