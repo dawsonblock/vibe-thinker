@@ -148,3 +148,32 @@ def test_wheel_install_cli_and_web():
              "print('static_ok', p.stat().st_size)"],
         )
         assert "static_ok" in r.stdout
+
+        # --- new root-level modules are importable from wheel ---
+        r = _run_python(
+            venv_dir,
+            ["-c",
+             "import chain_verifier; "
+             "import feature_flags; "
+             "import timestamp_authority; "
+             "print('root_modules_ok')"],
+        )
+        assert "root_modules_ok" in r.stdout, (
+            f"New root modules not importable from wheel: {r.stderr}"
+        )
+
+        # --- vibe_thinker package shim works from wheel ---
+        r = _run_python(
+            venv_dir,
+            ["-c",
+             "from vibe_thinker.chain_verifier import "
+             "verify_chain_file; "
+             "from vibe_thinker.feature_flags import "
+             "is_ruvllm_enabled; "
+             "from vibe_thinker.timestamp_authority import "
+             "timestamp_data; "
+             "print('package_shim_ok')"],
+        )
+        assert "package_shim_ok" in r.stdout, (
+            f"vibe_thinker proxy imports failed from wheel: {r.stderr}"
+        )

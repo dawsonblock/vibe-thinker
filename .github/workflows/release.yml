@@ -39,10 +39,10 @@ jobs:
         run: python -m pytest tests/test_release_zip_hygiene.py -q
 
       - name: Build release ZIP (Artifact A)
-        run: python scripts/build_clean_zip.py --release
+        run: bash scripts/release_zip.sh
 
       - name: Build proof bundle (Artifact B)
-        run: python scripts/build_clean_zip.py --proof-bundle
+        run: bash scripts/release_zip.sh --proof-bundle
 
       - name: Run hygiene test (post-build)
         run: python -m pytest tests/test_release_zip_hygiene.py -q

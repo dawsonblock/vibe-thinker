@@ -185,6 +185,9 @@ py-modules = [
     "run_ui",
     "agentdb_migration",
     "metrics",
+    "chain_verifier",
+    "feature_flags",
+    "timestamp_authority",
 ]
 include-package-data = true
 

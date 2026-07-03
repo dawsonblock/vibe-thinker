@@ -1128,26 +1128,70 @@ def _run_one_shot() -> int:
         VIBE_THINKER_URL=http://localhost:8080 \\
             vibe-thinker run "explain recursion"
 
-    The question is the first non-flag argument. All other flags are
-    passed through to the orchestrator's argparser.
+    The question is the first non-flag positional argument. All
+    other flags are passed through to the orchestrator's argparser.
     """
     import asyncio as _asyncio
 
-    args = build_argparser().parse_args()
+    # Extract the question from sys.argv BEFORE parsing flags.
+    # The question is the first non-flag positional argument.
+    # We do this here (not after parse_known_args) because argparse
+    # puts known flag values into the "known" list, making it hard
+    # to distinguish the question from flag values in the "unknown"
+    # list. By scanning raw argv, we can identify the question as
+    # the first item that isn't a flag and isn't a value for a
+    # preceding flag.
+    #
+    # We need to know which flags take values. We build a set of
+    # value-taking flags from the argparser so we can skip their
+    # values correctly.
+    parser = build_argparser()
+    value_flags = set()
+    for action in parser._actions:
+        # Boolean flags (store_true/store_false/store_const) don't
+        # take a value. Everything else does.
+        if action.option_strings and \
+                action.nargs not in (0, None, "?"):
+            value_flags.update(action.option_strings)
+        elif action.option_strings and \
+                action.const is not None and \
+                action.nargs == 0:
+            # store_true/store_false/store_const — no value
+            pass
+        elif action.option_strings and action.nargs is None:
+            # Standard flag that takes one value
+            value_flags.update(action.option_strings)
 
-    # The question is the first positional argument (if any).
-    question = getattr(args, "query", None) or ""
+    question = ""
+    skip_next = False
+    for item in sys.argv[1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if item.startswith("-"):
+            if "=" in item:
+                # --flag=value style — no skip needed
+                continue
+            if item in value_flags:
+                # This flag takes a separate value arg
+                skip_next = True
+            # Boolean flag — no skip needed
+            continue
+        # First non-flag, non-value item is the question
+        question = item
+        break
+
+    # Now parse the remaining flags (without the question)
+    if question:
+        # Remove the question from argv so parse_args doesn't choke
+        sys.argv = [a for a in sys.argv if a != question]
+
+    args = parser.parse_args()
+
     if not question:
-        # If no positional arg was defined on the parser, look for it
-        # in the remaining argv. The REPL parser doesn't have a positional
-        # 'query' arg, so we need to extract it manually.
-        remaining = [a for a in sys.argv[1:] if not a.startswith("-")]
-        if remaining:
-            question = remaining[0]
-        else:
-            print("Usage: vibe-thinker run \"<question>\"")
-            print("Error: no question provided.")
-            return 1
+        print("Usage: vibe-thinker run \"<question>\"")
+        print("Error: no question provided.")
+        return 1
 
     # Build the orchestrator (same setup as _amain, but non-interactive).
     vibe_endpoint = args.ruvllm_url or args.vibe

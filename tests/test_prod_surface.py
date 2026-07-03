@@ -169,3 +169,145 @@ class TestRunSubcommand:
             output = (e.output or "") + (e.stdout or "")
             assert "RFSN" in output or "usage" in output.lower(), \
                 f"Expected usage info in output: {output[:200]}"
+
+
+class TestRunSubcommandWithQuestion:
+    """Test `vibe-thinker run "<question>"` with a real question."""
+
+    def test_run_with_question_extracts_correctly(self):
+        """`vibe-thinker run "What is 2+2?"` should pass the question
+        to the orchestrator.
+
+        We mock HybridReasoningOrchestrator to capture the question
+        without needing a real model server.
+        """
+        import subprocess
+
+        # Write a small wrapper script that mocks the orchestrator
+        # before _run_one_shot() is called. This avoids the heavy
+        # torch import and model server dependency.
+        wrapper = """
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# Mock the orchestrator BEFORE rfsn_cli imports it.
+class FakeResult:
+    answer = "4"
+    verified = True
+
+class FakeOrchestrator:
+    def __init__(self, **kwargs):
+        pass
+    async def run(self, question):
+        # Print the question to stderr so the test can verify it.
+        print(f"QUESTION:{question}", file=sys.stderr)
+        return FakeResult()
+
+# Patch the module before rfsn_cli imports it.
+import types
+fake_mod = types.ModuleType("hybrid_orchestrator")
+fake_mod.HybridReasoningOrchestrator = FakeOrchestrator
+sys.modules["hybrid_orchestrator"] = fake_mod
+
+# Also mock the other heavy imports.
+for mod_name in ["rfsn_job_queue", "federated_queue"]:
+    if mod_name not in sys.modules:
+        fake = types.ModuleType(mod_name)
+        fake.make_job_queue = lambda *a, **kw: None
+        fake.JobQueue = type("JobQueue", (), {})
+        sys.modules[mod_name] = fake
+
+import rfsn_cli
+sys.argv = ["rfsn_cli.py", "run", "What is 2+2?"]
+try:
+    rc = rfsn_cli.main()
+except SystemExit as e:
+    rc = e.code
+    import os
+    os._exit(rc if isinstance(rc, int) else 0)
+import os
+os._exit(rc if isinstance(rc, int) else 0)
+"""
+        import tempfile
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", dir=ROOT, delete=False
+        ) as f:
+            f.write(wrapper)
+            wrapper_path = f.name
+
+        try:
+            result = subprocess.run(
+                [sys.executable, wrapper_path],
+                capture_output=True, text=True, cwd=ROOT, timeout=30,
+            )
+            assert "4" in result.stdout, (
+                f"Expected answer '4' in stdout: {result.stdout}"
+            )
+            assert "QUESTION:What is 2+2?" in result.stderr, (
+                f"Expected QUESTION:What is 2+2? in stderr: "
+                f"{result.stderr}"
+            )
+        finally:
+            os.unlink(wrapper_path)
+
+    def test_run_with_question_and_flag(self):
+        """`vibe-thinker run --clr "question"` should extract
+        the question even with a flag before it."""
+        import subprocess
+        import tempfile
+
+        wrapper = '''
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+class FakeResult:
+    answer = "ok"
+    verified = True
+
+class FakeOrchestrator:
+    def __init__(self, **kwargs):
+        pass
+    async def run(self, question):
+        print(f"QUESTION:{question}", file=sys.stderr)
+        return FakeResult()
+
+import types
+fake_mod = types.ModuleType("hybrid_orchestrator")
+fake_mod.HybridReasoningOrchestrator = FakeOrchestrator
+sys.modules["hybrid_orchestrator"] = fake_mod
+
+for mod_name in ["rfsn_job_queue", "federated_queue"]:
+    if mod_name not in sys.modules:
+        fake = types.ModuleType(mod_name)
+        fake.make_job_queue = lambda *a, **kw: None
+        fake.JobQueue = type("JobQueue", (), {})
+        sys.modules[mod_name] = fake
+
+import rfsn_cli
+sys.argv = ["rfsn_cli.py", "run", "--clr", "explain recursion"]
+try:
+    rc = rfsn_cli.main()
+except SystemExit as e:
+    rc = e.code
+    os._exit(rc if isinstance(rc, int) else 0)
+os._exit(rc if isinstance(rc, int) else 0)
+'''
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", dir=ROOT, delete=False
+        ) as f:
+            f.write(wrapper)
+            wrapper_path = f.name
+
+        try:
+            result = subprocess.run(
+                [sys.executable, wrapper_path],
+                capture_output=True, text=True, cwd=ROOT, timeout=30,
+            )
+            assert "QUESTION:explain recursion" in result.stderr, (
+                f"Expected QUESTION:explain recursion in stderr: "
+                f"{result.stderr}"
+            )
+        finally:
+            os.unlink(wrapper_path)
