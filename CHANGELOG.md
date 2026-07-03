@@ -1,5 +1,10 @@
 # Changelog
 
+> **Release cadence:** Monthly. A new alpha/pre-release ships on the
+> first weekend of each month. Stable releases ship when all required
+> gates pass and no HIGH-severity security findings are open. See
+> `gate_results/summary.json` for the current release-readiness status.
+
 ## v0.4.7a0 — discipline + automation pass
 
 No new features. All changes are CI, metrics, security, and dev-experience

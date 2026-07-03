@@ -1065,11 +1065,105 @@ def main() -> None:
         if sub == "metrics":
             sys.argv = [sys.argv[0]] + sys.argv[2:]
             sys.exit(_run_metrics())
+        if sub == "run":
+            sys.argv = [sys.argv[0]] + sys.argv[2:]
+            sys.exit(_run_one_shot())
 
     try:
         asyncio.run(_amain())
     except KeyboardInterrupt:
         pass
+
+
+def _run_one_shot() -> int:
+    """One-shot query: `vibe-thinker run "<question>"`.
+
+    Builds the orchestrator with the same CLI flags as the REPL, runs
+    a single query, prints the result, and exits. This is the Phase 6
+    CLI exit criterion: a non-interactive way to ask a question.
+
+    Usage:
+        vibe-thinker run "What is 2+2?"
+        vibe-thinker run --code-specialist http://localhost:7070 "write a function"
+        VIBE_THINKER_URL=http://localhost:8080 vibe-thinker run "explain recursion"
+
+    The question is the first non-flag argument. All other flags are
+    passed through to the orchestrator's argparser.
+    """
+    import asyncio as _asyncio
+
+    args = build_argparser().parse_args()
+
+    # The question is the first positional argument (if any).
+    question = getattr(args, "query", None) or ""
+    if not question:
+        # If no positional arg was defined on the parser, look for it
+        # in the remaining argv. The REPL parser doesn't have a positional
+        # 'query' arg, so we need to extract it manually.
+        remaining = [a for a in sys.argv[1:] if not a.startswith("-")]
+        if remaining:
+            question = remaining[0]
+        else:
+            print("Usage: vibe-thinker run \"<question>\"")
+            print("Error: no question provided.")
+            return 1
+
+    # Build the orchestrator (same setup as _amain, but non-interactive).
+    vibe_endpoint = args.ruvllm_url or args.vibe
+
+    code_candidates = args.code_candidates
+    if args.fast_code_specialist:
+        code_candidates = max(args.code_candidates, 15)
+
+    orchestrator = HybridReasoningOrchestrator(
+        vibe_endpoint=vibe_endpoint,
+        generalist_endpoint=args.generalist,
+        code_specialist_endpoint=args.code_specialist or None,
+        code_candidates=code_candidates,
+        max_repair_attempts=args.max_repair_attempts,
+        use_clr=args.use_clr,
+        clr_k=args.clr_k,
+        use_embedding_router=args.use_embedding_router,
+        use_trajectory_store=args.use_trajectory_store,
+        trajectory_store_path=args.trajectory_store_path,
+        fast_specialist=args.fast_specialist,
+        local_specialist_model=args.local_specialist_model or None,
+        local_specialist_n_ctx=args.local_specialist_n_ctx,
+        local_specialist_n_threads=args.local_specialist_n_threads,
+        local_specialist_pool_size=args.local_specialist_pool_size,
+        agentdb_url=args.agentdb_url or None,
+        agentdb_only=args.agentdb_only,
+        retrieval_backend=_build_retrieval_backend(args),
+        network_allowlist=_build_network_allowlist(args),
+        dns_resolver=args.dns_resolver or None,
+        sandbox_image=args.sandbox_image or None,
+        proxy_egress=args.proxy_egress or None,
+        network_mode=_sandbox_network_mode(args.sandbox_network),
+        docker_network=args.docker_network or None,
+        use_structured_output=args.use_structured_output,
+        specialist_transport=args.specialist_transport,
+        specialist_api_key=args.specialist_api_key or None,
+        specialist_model_name=args.specialist_model_name or None,
+        max_parse_repairs=args.max_parse_repairs,
+        prefer_encoder_nli=args.prefer_encoder_nli,
+        sona_sync_url=args.sona_sync_url or None,
+        sona_sync_interval=args.sona_sync_interval,
+        federation_secret=args.federation_secret or None,
+        allow_static_fallback=args.allow_static_fallback,
+    )
+
+    result = _asyncio.run(orchestrator.run(question))
+
+    # Print the answer.
+    answer = getattr(result, "answer", None) or str(result)
+    print(answer)
+
+    # Print verification status if available.
+    verified = getattr(result, "verified", None)
+    if verified is not None:
+        print(f"\n[verified: {verified}]", file=sys.stderr)
+
+    return 0
 
 
 def _run_metrics() -> int:
@@ -1165,8 +1259,9 @@ def _run_doctor() -> int:
         print(f"  {pip_name}: {'present' if avail else 'missing'}")
 
     # RuvLLM
-    ruvllm_env = os.environ.get("VIBE_RUVLLM", "disabled")
-    print(f"  ruvllm: {ruvllm_env}")
+    from feature_flags import is_ruvllm_enabled
+    ruvllm_status = "enabled" if is_ruvllm_enabled() else "disabled"
+    print(f"  ruvllm: {ruvllm_status}")
 
     # Sandbox
     print("\nSandbox:")

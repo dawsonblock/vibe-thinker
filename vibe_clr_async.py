@@ -361,9 +361,11 @@ class VibeThinkerCLRAsync:
         # compression. Falls back to llama-cpp-python if not installed.
         #
         # v0.4.0-alpha: RuvLLM is EXPERIMENTAL. It requires
-        # VIBE_RUVLLM=enabled to activate the in-process binding. Without
-        # this env var, the binding is not used even if installed.
-        ruvllm_enabled = os.environ.get("VIBE_RUVLLM", "disabled") == "enabled"
+        # FEATURE_RUVLLM=true (or the legacy VIBE_RUVLLM=enabled) to
+        # activate the in-process binding. Without this env var, the
+        # binding is not used even if installed.
+        from feature_flags import is_ruvllm_enabled
+        ruvllm_enabled = is_ruvllm_enabled()
         if not ruvllm_enabled:
             use_ruvllm = False
             RuvLLMBinding = None
@@ -376,7 +378,7 @@ class VibeThinkerCLRAsync:
 
             use_ruvllm = is_ruvllm_binding_available()
             if not use_ruvllm:
-                print("[CLR] RuvLLM backend requested (VIBE_RUVLLM=enabled) but "
+                print("[CLR] RuvLLM backend requested (FEATURE_RUVLLM=true) but "
                       "unavailable. Install with the rust extra and run "
                       "maturin develop, or use HTTP backend. "
                       "See: ./scripts/check_ruvllm.sh")

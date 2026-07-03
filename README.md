@@ -191,6 +191,31 @@ SNI egress proxy) so you can run the orchestrator with a single
 
 Validate the compose stack with `./scripts/test_compose.sh`.
 
+## Minimal production deployment
+
+For a single-node deployment that doesn't need federation, sandbox egress
+filtering, or AgentDB, use the minimal production overlay:
+
+```bash
+# Point at your LLM endpoints
+export VIBE_THINKER_URL=http://your-llm-server:8080
+export GENERALIST_URL=http://your-generalist:8081
+
+# Start the API on http://localhost:8000
+docker compose -f docker-compose.prod.yml up
+```
+
+Endpoints:
+- `POST /ask` — synchronous one-shot query (returns answer directly)
+- `POST /api/query` — async query (returns job_id, result via WebSocket)
+- `GET /api/health` — health check (used by Docker healthcheck)
+- `GET /` — web UI
+
+This overlay runs just the API container with SQLite-backed storage.
+No Redis, no AgentDB, no SNI proxy. For the full-featured stack, use
+`docker-compose.yml` with a profile (`--profile cpu`, `--profile gpu`,
+or `--profile ruvllm`).
+
 ## Sandbox network status
 
 The default safe mode is `DISABLED`, which runs candidate code with

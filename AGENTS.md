@@ -107,6 +107,10 @@
 - Proof bundle verification gate: `bash scripts/verify_proof_bundle.sh` (compileall + ruff + doctor + smoke + version-drift + 18 critical-path test files)
 - Coverage gate: `bash scripts/test_coverage.sh` (>=80% on core spine modules; current: 86.25%)
 - Verifier fuzz tests: `python3 -m pytest tests/test_fuzz_verifiers.py -q` (Hypothesis; use `--hypothesis-profile=ci` for 10k examples)
+- Chain verifier + key rotation: `python3 -m pytest tests/test_chain_verifier.py -q` (transparency chain, Ed25519 rotation, cross-run continuity)
+- Feature flags: `python3 -m pytest tests/test_feature_flags.py -q` (FEATURE_RUVLLM/FEATURE_FEDERATION/FEATURE_WEBUI)
+- Prod surface (/ask + run): `python3 -m pytest tests/test_prod_surface.py -q` (POST /ask, vibe-thinker run, /api/health)
+- Debt-cap check: `bash scripts/check_debt_cap.sh` (core LOC / test LOC ratio; fails if > 2.0)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`
 - Sandbox nonce anti-spoofing: `python3 -m pytest tests/test_code_verifier.py::TestNonceAntiSpoofing -q`

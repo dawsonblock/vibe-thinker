@@ -400,6 +400,19 @@ def create_app(
     # ------------------------------------------------------------------
     # REST API
     # ------------------------------------------------------------------
+    @app.get("/api/health")
+    async def api_health():
+        """Health check endpoint (exempt from API key auth).
+
+        Returns 200 if the service is up and the orchestrator is
+        initialized. Used by Docker healthcheck and load balancers.
+        """
+        orch = state.orch
+        return {
+            "status": "ok",
+            "orchestrator_started": getattr(orch, "_started", False),
+        }
+
     @app.get("/api/status")
     async def api_status():
         """System status — endpoints, config, job counts."""
@@ -452,6 +465,64 @@ def create_app(
         if not federated:
             asyncio.create_task(_run_job(state, job_id, query, force_route))
         return {"job_id": job_id, "status": "pending"}
+
+    @app.post("/ask")
+    async def ask(body: Dict[str, Any] = None):
+        """One-shot synchronous query endpoint (Phase 6 REST exit criterion).
+
+        Unlike /api/query (which returns a job_id and delivers results
+        via WebSocket), /ask runs the query synchronously and returns
+        the answer directly in the response. This is the simple REST
+        API for programmatic callers that don't want WebSocket.
+
+        Request body:
+            {"query": "What is 2+2?", "force_route": null}
+
+        Response (200):
+            {"answer": "4", "verified": true, "route": "specialist",
+             "job_id": "abc123"}
+
+        Response (400):
+            {"error": "query is required"}
+
+        Response (504):
+            {"error": "query timed out", "timeout": 30}
+        """
+        await state.ensure_started()
+        body = body or {}
+        query = (body.get("query") or "").strip()
+        if not query:
+            return JSONResponse({"error": "query is required"}, status_code=400)
+        if len(query) > 10000:
+            return JSONResponse(
+                {"error": "query too long (max 10000 chars)"},
+                status_code=400,
+            )
+        force_route = body.get("force_route") or None
+        timeout = float(body.get("timeout", 30.0))
+        job_id = uuid.uuid4().hex[:12]
+        state.add_job(job_id, query, force_route)
+
+        # Run the job synchronously (not as a background task).
+        try:
+            await asyncio.wait_for(
+                _run_job(state, job_id, query, force_route),
+                timeout=timeout,
+            )
+        except asyncio.TimeoutError:
+            return JSONResponse(
+                {"error": "query timed out", "timeout": timeout},
+                status_code=504,
+            )
+
+        job = state.jobs.get(job_id, {})
+        return {
+            "answer": job.get("result", {}).get("answer", ""),
+            "verified": job.get("result", {}).get("verified", False),
+            "route": job.get("result", {}).get("route_taken", ""),
+            "job_id": job_id,
+            "status": job.get("status", "unknown"),
+        }
 
     async def _run_job(state: AppState, job_id: str, query: str, force_route: Optional[str]):
         """Background task that runs the query and broadcasts updates."""

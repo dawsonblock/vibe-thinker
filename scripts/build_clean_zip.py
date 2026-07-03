@@ -120,7 +120,7 @@ _INCLUDE_NONPY_FILES = [
     "requirements-sandbox.txt", "requirements-models.txt",
     "requirements-legacy-full.txt",
     ".env.example", ".gitignore", ".dockerignore",
-    "Dockerfile", "docker-compose.yml",
+    "Dockerfile", "docker-compose.yml", "docker-compose.prod.yml",
 ]
 
 
