@@ -6,9 +6,6 @@ syntactically valid. Does NOT run Cypress itself (that requires npm).
 
 import json
 import os
-import sys
-
-import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E2E_DIR = os.path.join(ROOT, "tests", "e2e")

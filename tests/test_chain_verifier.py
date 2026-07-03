@@ -10,16 +10,12 @@ Covers T3-9 through T3-14:
 
 import json
 import os
-import tempfile
 
 import pytest
 
 from chain_verifier import (
-    KeyEntry,
     KeyRotation,
     RotatingSigner,
-    ChainHead,
-    ChainVerificationResult,
     verify_chain_file,
     save_chain_head,
     publish_chain_head,
@@ -32,7 +28,8 @@ from signers import Ed25519Signer
 pytest.importorskip("cryptography")
 
 
-def _make_log_entry(seq: int, prev_hash: str = None, content: str = "test") -> dict:
+def _make_log_entry(seq: int, prev_hash: str = None,
+                    content: str = "test") -> dict:
     """Create a minimal log entry for testing."""
     import hashlib
     entry = {
@@ -385,7 +382,8 @@ class TestCrossRunContinuity:
         save_chain_head(log_path, head_path)
 
         # New run: log was replaced with different content
-        replacement = _make_log_entry(4, entries[-1]["record_hash"], content="REPLACED")
+        replacement = _make_log_entry(
+            4, entries[-1]["record_hash"], content="REPLACED")
         _write_log(log_path, entries + [replacement])
 
         is_valid, errors = verify_cross_run_continuity(log_path, head_path)

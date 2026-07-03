@@ -32,7 +32,9 @@ class TestSeccompProfileSelection:
 
     def test_strict_profile_selected(self):
         """RFSN_SECCOMP_PROFILE=strict uses the strict profile."""
-        from sandbox.docker_executor import _seccomp_arg, _SECCOMP_PROFILE_STRICT
+        from sandbox.docker_executor import (
+            _seccomp_arg, _SECCOMP_PROFILE_STRICT,
+        )
         with patch.dict(os.environ, {"RFSN_SECCOMP_PROFILE": "strict"}):
             arg = _seccomp_arg()
         if arg:  # only check if file exists
@@ -48,7 +50,9 @@ class TestSeccompProfileSelection:
 
     def test_case_insensitive_strict(self):
         """RFSN_SECCOMP_PROFILE=STRICT (uppercase) also works."""
-        from sandbox.docker_executor import _seccomp_arg, _SECCOMP_PROFILE_STRICT
+        from sandbox.docker_executor import (
+            _seccomp_arg, _SECCOMP_PROFILE_STRICT,
+        )
         with patch.dict(os.environ, {"RFSN_SECCOMP_PROFILE": "STRICT"}):
             arg = _seccomp_arg()
         if arg:
@@ -60,7 +64,8 @@ class TestStrictProfileContent:
 
     @pytest.fixture
     def strict_profile(self):
-        path = os.path.join(ROOT, "sandbox", "python-sandbox-seccomp-strict.json")
+        path = os.path.join(
+            ROOT, "sandbox", "python-sandbox-seccomp-strict.json")
         with open(path) as f:
             return json.load(f)
 
@@ -112,7 +117,9 @@ class TestStrictProfileContent:
         for s in required:
             assert s in allowed, f"Strict profile blocks required syscall: {s}"
 
-    def test_strict_blocks_fewer_than_standard(self, strict_profile, standard_profile):
+    def test_strict_blocks_fewer_than_standard(
+        self, strict_profile, standard_profile
+    ):
         """The strict profile should allow fewer syscalls than standard."""
         strict_allowed = self._allowed_syscalls(strict_profile)
         standard_allowed = self._allowed_syscalls(standard_profile)

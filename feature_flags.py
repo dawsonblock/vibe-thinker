@@ -16,7 +16,11 @@ Backward compatibility:
     unless explicitly overridden.
 
 Usage:
-    from feature_flags import is_ruvllm_enabled, is_federation_enabled, is_webui_enabled
+    from feature_flags import (
+        is_ruvllm_enabled,
+        is_federation_enabled,
+        is_webui_enabled,
+    )
 
     if is_ruvllm_enabled():
         # use RuvLLM binding

@@ -8,15 +8,12 @@ import hashlib
 import json
 import os
 import sys
-import tempfile
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, str(ROOT))
 
-from timestamp_authority import (
+from timestamp_authority import (  # noqa: E402
     TimestampResult,
     _build_tsr_request,
     timestamp_data,
@@ -75,11 +72,17 @@ class TestTimestampData:
 
     def test_uses_env_var(self):
         """Should use RFSN_TSA_URL from environment."""
-        with patch.dict(os.environ, {"RFSN_TSA_URL": "http://tsa.example.com"}, clear=True):
+        with patch.dict(
+            os.environ,
+            {"RFSN_TSA_URL": "http://tsa.example.com"},
+            clear=True,
+        ):
             with patch("urllib.request.urlopen") as mock_urlopen:
                 mock_resp = MagicMock()
                 mock_resp.status = 200
-                mock_resp.headers = {"Content-Type": "application/timestamp-reply"}
+                mock_resp.headers = {
+                    "Content-Type": "application/timestamp-reply",
+                }
                 mock_resp.read.return_value = b"fake_tsr_bytes"
                 mock_resp.__enter__ = MagicMock(return_value=mock_resp)
                 mock_resp.__exit__ = MagicMock(return_value=False)
@@ -92,16 +95,25 @@ class TestTimestampData:
 
     def test_http_error_returns_failure(self):
         """HTTP errors should be caught and returned as failure."""
-        with patch.dict(os.environ, {"RFSN_TSA_URL": "http://tsa.example.com"}, clear=True):
+        with patch.dict(
+            os.environ,
+            {"RFSN_TSA_URL": "http://tsa.example.com"},
+            clear=True,
+        ):
             with patch("urllib.request.urlopen") as mock_urlopen:
-                mock_urlopen.side_effect = Exception("Connection refused")
+                mock_urlopen.side_effect = Exception(
+                    "Connection refused")
                 result = timestamp_data(b"test")
                 assert not result.success
                 assert "Connection refused" in result.error
 
     def test_wrong_content_type_returns_failure(self):
         """Non-timestamp-reply Content-Type should fail."""
-        with patch.dict(os.environ, {"RFSN_TSA_URL": "http://tsa.example.com"}, clear=True):
+        with patch.dict(
+            os.environ,
+            {"RFSN_TSA_URL": "http://tsa.example.com"},
+            clear=True,
+        ):
             with patch("urllib.request.urlopen") as mock_urlopen:
                 mock_resp = MagicMock()
                 mock_resp.status = 200
@@ -153,7 +165,9 @@ class TestTimestampChainHead:
 
         with patch("timestamp_authority.timestamp_data") as mock_ts:
             mock_ts.return_value = TimestampResult(
-                success=True, tsr_bytes=b"tsr", tsa_url="http://tsa.example.com",
+                success=True,
+                tsr_bytes=b"tsr",
+                tsa_url="http://tsa.example.com",
             )
             timestamp_chain_head(chain_head_path, output_path=output_path)
 

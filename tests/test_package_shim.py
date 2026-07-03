@@ -6,7 +6,6 @@ are the same objects (not copies).
 """
 
 import importlib
-import sys
 
 import pytest
 
@@ -37,7 +36,8 @@ class TestPackageShim:
         # Import the module and check it's the same as the root module
         pkg_mod = importlib.import_module(f"vibe_thinker.{modname}")
         root_mod = importlib.import_module(modname)
-        # The proxy replaces sys.modules entry, so they should be the same object
+        # The proxy replaces sys.modules entry, so they
+        # should be the same object
         assert pkg_mod is root_mod
 
     def test_legacy_import_still_works(self):
@@ -60,9 +60,13 @@ class TestPackageShim:
 
     def test_import_key_class_via_package(self):
         """Import a key class through the package namespace."""
-        from vibe_thinker.hybrid_orchestrator import HybridReasoningOrchestrator
+        from vibe_thinker.hybrid_orchestrator import (
+            HybridReasoningOrchestrator,
+        )
         from vibe_thinker.chain_verifier import verify_chain_file
-        from vibe_thinker.feature_flags import is_ruvllm_enabled
+        from vibe_thinker.feature_flags import (
+            is_ruvllm_enabled,
+        )
         assert HybridReasoningOrchestrator is not None
         assert callable(verify_chain_file)
         assert callable(is_ruvllm_enabled)

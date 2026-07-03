@@ -45,9 +45,7 @@ References:
 from __future__ import annotations
 
 import hashlib
-import json
 import os
-import struct
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -181,9 +179,14 @@ def timestamp_data(
             )
 
     except urllib.error.URLError as e:
-        return TimestampResult(success=False, error=f"URL error: {e}", tsa_url=url)
+        return TimestampResult(
+            success=False, error=f"URL error: {e}", tsa_url=url)
     except Exception as e:
-        return TimestampResult(success=False, error=f"Unexpected error: {e}", tsa_url=url)
+        return TimestampResult(
+            success=False,
+            error=f"Unexpected error: {e}",
+            tsa_url=url,
+        )
 
 
 def timestamp_chain_head(
@@ -264,38 +267,55 @@ def verify_timestamp(
     # This is a best-effort check — full verification is deferred to
     # the caller (who has the TSA's cert chain).
     try:
-        from cryptography.hazmat.primitives import hashes
-        from cryptography.hazmat.primitives.asymmetric import padding
-        from cryptography.hazmat.primitives.serialization import load_pem_certificate
+        from cryptography.hazmat.primitives.serialization import (
+            load_pem_certificate,
+        )
         from cryptography.x509 import load_der_x509_certificate
 
         # Parse the TimeStampResp (DER)
-        # The full parsing is complex — we check that the expected hash
-        # appears somewhere in the TSR (it's embedded in the messageImprint).
+        # The full parsing is complex — we check that the expected
+        # hash appears somewhere in the TSR (it's embedded in the
+        # messageImprint).
         if expected_hash not in tsr_bytes:
-            return False, "Hash mismatch: chain head hash not found in TSR"
+            return False, (
+                "Hash mismatch: chain head hash "
+                "not found in TSR"
+            )
 
         # If a TSA cert is provided, try to verify the signature
         cert_path = tsa_cert_path or os.environ.get("RFSN_TSA_CERT")
         if cert_path and os.path.exists(cert_path):
             with open(cert_path, "rb") as f:
                 cert_data = f.read()
-            # This is a simplified check — full RFC 3161 verification
-            # requires parsing the SignedData structure and extracting
-            # the signer info. We verify the cert loads.
+            # This is a simplified check — full RFC 3161
+            # verification requires parsing the SignedData structure
+            # and extracting the signer info. We verify the cert
+            # loads.
             try:
                 if cert_path.endswith(".pem"):
                     load_pem_certificate(cert_data)
                 else:
                     load_der_x509_certificate(cert_data)
-                return True, "TSR hash matches and TSA cert is valid"
+                return True, (
+                    "TSR hash matches and TSA cert is valid"
+                )
             except Exception as e:
-                return False, f"TSA cert verification failed: {e}"
+                return False, (
+                    f"TSA cert verification failed: {e}"
+                )
 
-        return True, "TSR hash matches (cert verification skipped — no TSA cert)"
+        return True, (
+            "TSR hash matches (cert verification "
+            "skipped — no TSA cert)"
+        )
 
     except ImportError:
-        # cryptography not installed — do structural check only
+        # cryptography not installed — structural check only
         if expected_hash in tsr_bytes:
-            return True, "TSR hash matches (structural check only — install cryptography for full verification)"
-        return False, "Hash mismatch: chain head hash not found in TSR"
+            return True, (
+                "TSR hash matches (structural check only "
+                "— install cryptography for full verification)"
+            )
+        return False, (
+            "Hash mismatch: chain head hash not found in TSR"
+        )

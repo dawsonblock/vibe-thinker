@@ -7,12 +7,10 @@ import os
 import sys
 from unittest.mock import patch
 
-import pytest
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, str(ROOT))
 
-from feature_flags import (
+from feature_flags import (  # noqa: E402
     is_ruvllm_enabled,
     is_federation_enabled,
     is_webui_enabled,
@@ -71,7 +69,9 @@ class TestFeatureFederation:
             assert not is_federation_enabled()
 
     def test_feature_flag_true(self):
-        with patch.dict(os.environ, {"FEATURE_FEDERATION": "true"}, clear=True):
+        with patch.dict(
+            os.environ, {"FEATURE_FEDERATION": "true"}, clear=True
+        ):
             assert is_federation_enabled()
 
     def test_implied_by_federation_url(self):

@@ -6,7 +6,6 @@ T4-16: `POST /ask` — synchronous REST endpoint
 
 import os
 import sys
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 

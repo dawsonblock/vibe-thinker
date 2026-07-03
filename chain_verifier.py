@@ -49,7 +49,6 @@ import hashlib
 import json
 import os
 import subprocess
-import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -165,8 +164,6 @@ class RotatingSigner:
     was active at the entry's transaction_time.
     """
 
-    scheme = "ed25519-rotated"
-
     def __init__(self, rotation: KeyRotation):
         self._rotation = rotation
         self._signers: Dict[str, Ed25519Signer] = {}
@@ -193,7 +190,8 @@ class RotatingSigner:
         current = self._rotation.current_key()
         if current is None or current.private_key_hex is None:
             raise PermissionError(
-                "No active signing key available. Generate or load a key rotation."
+                "No active signing key available. Generate or "
+                "load a key rotation."
             )
         signer = self._signers[current.key_id]
         sig = signer.sign(entry)
@@ -326,7 +324,10 @@ def verify_chain_file(
             raw = json.dumps(content, sort_keys=True, default=str)
             computed = "sha256:" + hashlib.sha256(raw.encode()).hexdigest()
             if stored_hash != computed:
-                errors.append(f"{label}: record_hash mismatch (tampered content)")
+                errors.append(
+                    f"{label}: record_hash mismatch "
+                    f"(tampered content)"
+                )
 
         # Signature
         if signer is not None:
@@ -454,9 +455,10 @@ def publish_chain_head(
     print(f"[chain]   head_hash: {head.head_hash}")
     print(f"[chain]   sequence_number: {head.sequence_number}")
     print(f"[chain]   total_entries: {head.total_entries}")
-    print(f"[chain] To commit as witness:")
+    print("[chain] To commit as witness:")
     print(f"[chain]   git add {output_path} && "
-          f"git commit -m 'chain: head at seq {head.sequence_number}'")
+          "git commit -m 'chain: head at seq "
+          f"{head.sequence_number}'")
 
     return head
 
@@ -518,7 +520,8 @@ def git_commit_chain_head(
             f"https://x-access-token:{token}@github.com/",
         )
     else:
-        print(f"[chain] Remote URL format not supported for token auth: {remote_url}")
+        print(f"[chain] Remote URL format not supported "
+              f"for token auth: {remote_url}")
         return False
 
     # Stage and commit
@@ -638,8 +641,10 @@ def verify_cross_run_continuity(
             errors.append(
                 f"cross-run break: entry at seq {expected_seq} "
                 f"previous_hash={linking_entry.get('previous_hash')} "
-                f"does not match saved chain head hash={head.head_hash}. "
-                f"The log was truncated, replaced, or a different log was used."
+                f"does not match saved chain head "
+                f"hash={head.head_hash}. "
+                f"The log was truncated, replaced, or "
+                f"a different log was used."
             )
     else:
         # No entry at the expected sequence — the log hasn't grown
