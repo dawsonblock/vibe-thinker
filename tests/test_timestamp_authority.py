@@ -109,11 +109,7 @@ class TestTimestampData:
 
     def test_wrong_content_type_returns_failure(self):
         """Non-timestamp-reply Content-Type should fail."""
-        with patch.dict(
-            os.environ,
-            {"RFSN_TSA_URL": "http://tsa.example.com"},
-            clear=True,
-        ):
+        with patch.dict(os.environ, {"RFSN_TSA_URL": "http://tsa.example.com"}, clear=True):
             with patch("urllib.request.urlopen") as mock_urlopen:
                 mock_resp = MagicMock()
                 mock_resp.status = 200
@@ -165,9 +161,7 @@ class TestTimestampChainHead:
 
         with patch("timestamp_authority.timestamp_data") as mock_ts:
             mock_ts.return_value = TimestampResult(
-                success=True,
-                tsr_bytes=b"tsr",
-                tsa_url="http://tsa.example.com",
+                success=True, tsr_bytes=b"tsr", tsa_url="http://tsa.example.com",
             )
             timestamp_chain_head(chain_head_path, output_path=output_path)
 

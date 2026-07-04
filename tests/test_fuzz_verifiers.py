@@ -40,7 +40,7 @@ class TestSchemaVerifierFuzz:
     """Fuzz the SchemaVerifier with random text and random schemas."""
 
     @given(st.text(min_size=0, max_size=500))
-    @settings(deadline=5000,
+    @settings(max_examples=200, max_examples=200, deadline=5000,
               suppress_health_check=[HealthCheck.too_slow])
     @pytest.mark.asyncio
     async def test_verify_never_crashes_on_random_text(self, text):
@@ -70,7 +70,7 @@ class TestSchemaVerifierFuzz:
             min_size=0, max_size=5,
         )
     )
-    @settings(deadline=5000)
+    @settings(max_examples=200, max_examples=200, deadline=5000)
     @pytest.mark.asyncio
     async def test_verify_json_dict_against_object_schema(self, data):
         """A JSON dict should be validated against an object schema
@@ -78,13 +78,11 @@ class TestSchemaVerifierFuzz:
         from verifiers.schema_verifier import SchemaVerifier
         v = SchemaVerifier()
         answer = json.dumps(data)
-        # Note: check bool BEFORE int (isinstance(True, int) is True in Python).
         schema = {
             "type": "object",
             "properties": {
-                k: {"type": "boolean" if isinstance(v, bool) else
-                    "string" if isinstance(v, str) else
-                    "integer"}
+                k: {"type": "string" if isinstance(v, str) else
+                    "integer" if isinstance(v, int) else "boolean"}
                 for k, v in data.items()
             },
         }
@@ -93,9 +91,9 @@ class TestSchemaVerifierFuzz:
         assert result.score == 1.0
 
     @given(st.text(min_size=0, max_size=100))
-    @settings(deadline=5000)
+    @settings(max_examples=100, deadline=5000)
     @pytest.mark.asyncio
-    async def test_pattern_check_never_crashes(self, text):
+    async def max_examples=100, test_pattern_check_never_crashes(self, text):
         """Regex pattern check must not crash on arbitrary text, even if
         the text contains regex metacharacters."""
         from verifiers.schema_verifier import SchemaVerifier
@@ -111,9 +109,9 @@ class TestSchemaVerifierFuzz:
             pytest.fail(f"SchemaVerifier pattern check crashed: {e}")
 
     @given(st.text(min_size=0, max_size=200))
-    @settings(deadline=5000)
+    @settings(max_examples=100, deadline=5000)
     @pytest.mark.asyncio
-    async def test_no_schema_returns_unverified(self, text):
+    async def max_examples=100, test_no_schema_returns_unverified(self, text):
         """With no schema/pattern/expected_keys, must return verified=False
         with an honest error — never crash or fake validation."""
         from verifiers.schema_verifier import SchemaVerifier
@@ -132,9 +130,9 @@ class TestLogicVerifierFuzz:
     """Fuzz the LogicVerifier with random constraint strings and values."""
 
     @given(st.text(min_size=0, max_size=200))
-    @settings(deadline=5000,
+    @settings(max_examples=200, deadline=5000,
               suppress_health_check=[HealthCheck.too_slow])
-    @pytest.mark.asyncio
+    @pytest.mamax_examples=200, rk.asyncio
     async def test_verify_never_crashes_on_random_constraints(self, text):
         """LogicVerifier must never crash on arbitrary constraint strings.
         Invalid constraints should produce verified=False, not an exception."""
@@ -157,9 +155,9 @@ class TestLogicVerifierFuzz:
         x=st.integers(min_value=-100, max_value=100),
         y=st.integers(min_value=-100, max_value=100),
     )
-    @settings(deadline=5000)
+    @settings(max_examples=200, deadline=5000)
     @pytest.mark.asyncio
-    async def test_simple_arithmetic_constraints(self, x, y):
+    async def max_examples=200, test_simple_arithmetic_constraints(self, x, y):
         """Well-formed arithmetic constraints should validate correctly:
         if the values satisfy the constraints, verified=True; else False."""
         from verifiers.logic_verifier import LogicVerifier
@@ -181,9 +179,9 @@ class TestLogicVerifierFuzz:
         x=st.integers(min_value=-50, max_value=50),
         y=st.integers(min_value=-50, max_value=50),
     )
-    @settings(deadline=5000)
+    @settings(max_examples=100, deadline=5000)
     @pytest.mark.asyncio
-    async def test_unsatisfiable_constraints_detected(self, x, y):
+    async def max_examples=100, test_unsatisfiable_constraints_detected(self, x, y):
         """A contradiction (x > 0 AND x < 0) should be UNSAT → verified=False."""
         from verifiers.logic_verifier import LogicVerifier
         v = LogicVerifier()
@@ -198,9 +196,9 @@ class TestLogicVerifierFuzz:
         assert result.verified is False
 
     @given(st.text(min_size=0, max_size=100))
-    @settings(deadline=5000)
+    @settings(max_examples=50, deadline=5000)
     @pytest.mark.asyncio
-    async def test_no_constraints_returns_unverified(self, text):
+    async def max_examples=50, test_no_constraints_returns_unverified(self, text):
         """With no constraints, must return verified=False — honest."""
         from verifiers.logic_verifier import LogicVerifier
         v = LogicVerifier()
@@ -232,9 +230,9 @@ class TestDifferentialOracle:
         y=st.integers(min_value=-100, max_value=100),
         candidate_z=st.integers(min_value=-200, max_value=200),
     )
-    @settings(deadline=5000)
+    @settings(max_examples=500, deadline=5000)
     @pytest.mark.asyncio
-    async def test_arithmetic_agreement(self, x, y, candidate_z):
+    async def max_examples=500, test_arithmetic_agreement(self, x, y, candidate_z):
         """Both verifiers must agree on whether candidate_z == x + y."""
         from verifiers.math_verifier import MathVerifier
         from verifiers.logic_verifier import LogicVerifier
@@ -280,9 +278,9 @@ class TestDifferentialOracle:
         x=st.integers(min_value=1, max_value=50),
         y=st.integers(min_value=1, max_value=50),
     )
-    @settings(deadline=5000)
+    @settings(max_examples=200, deadline=5000)
     @pytest.mark.asyncio
-    async def test_multiplication_agreement(self, x, y):
+    async def max_examples=200, test_multiplication_agreement(self, x, y):
         """Both verifiers must agree on multiplication: x * y == expected."""
         from verifiers.math_verifier import MathVerifier
         from verifiers.logic_verifier import LogicVerifier

@@ -40,7 +40,7 @@ Vibe Thinker Smoke Test
 
 Smoke test PASSED.
 === Core tests (via scripts/test_core.sh) ===
-[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.7a0/.venv
+[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.6a9/.venv
 Vibe Thinker Doctor
 ==================================================
 
@@ -84,7 +84,7 @@ Vibe Thinker Smoke Test
 Smoke test PASSED.
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
-rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.7a0
+rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.6a9
 configfile: pyproject.toml
 plugins: cov-5.0.0, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
 timeout: 60.0s

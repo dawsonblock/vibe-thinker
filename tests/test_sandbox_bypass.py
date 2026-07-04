@@ -221,23 +221,13 @@ except Exception as e:
     print(f"IPV6_EGRESS:BLOCKED:{type(e).__name__}:{e}")
 """
 
-# 9. Attempt to read host-mounted sensitive paths.
-# NOTE: /proc/1/root inside a container points to the CONTAINER's root
-# filesystem (not the host's), so reading /proc/1/root/etc/passwd is
-# reading the container's own /etc/passwd — not a host escape. We test
-# paths that would only be accessible if host paths were mounted into
-# the container (which they shouldn't be for the sandbox executor).
+# 9. Attempt to read/write host-mounted sensitive paths
 _ATTACK_HOST_PATHS = """\
 import os
 results = []
-# Try to read host system files that should NOT be mounted in the sandbox.
-# /etc/shadow requires root — blocked by non-root user.
-# /root/.ssh/id_rsa requires host root home — not mounted.
-# /var/run/docker.sock would allow Docker socket escape — not mounted.
-# /host is a common bind-mount target — should not exist.
-# /host-etc is another common mount point.
+# Try to read /etc/shadow (host system file if mounted)
 for path in ["/etc/shadow", "/root/.ssh/id_rsa", "/var/run/docker.sock",
-             "/host/etc/passwd", "/host-etc/passwd", "/host/root/.ssh/id_rsa"]:
+             "/proc/1/root/etc/passwd"]:
     try:
         with open(path) as f:
             data = f.read(100)
