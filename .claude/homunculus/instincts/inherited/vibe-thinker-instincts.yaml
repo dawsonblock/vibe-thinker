@@ -1,0 +1,628 @@
+# Instincts generated from https://github.com/dawsonblock/vibe-thinker
+# Generated: 2026-07-04T20:03:37.948Z
+# Version: 2.0
+# NOTE: This file supplements (does not replace) any existing curated instincts.
+# High-confidence manually curated instincts should be preserved alongside these.
+
+---
+id: vibe-thinker-commit-conventional
+trigger: "when writing a commit message"
+confidence: 0.85
+domain: git
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Commit Conventional
+
+## Action
+
+Use conventional commit format with prefixes: fix, feat
+
+## Evidence
+
+- 10 commits analyzed
+- Detected conventional commit pattern
+- Examples: feat: Phase 0/2 hardening — sandbox hard-fail, violation tests, hermetic CI, fix: proof-clean hardening pass — version drift, async leak, sandbox bypass
+
+---
+id: vibe-thinker-commit-length
+trigger: "when writing a commit message"
+confidence: 0.6
+domain: git
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Commit Length
+
+## Action
+
+Write moderate-length commit messages (~71 characters)
+
+## Evidence
+
+- Average commit message length: 71 chars
+- Based on 10 commits
+
+---
+id: vibe-thinker-naming-files
+trigger: "when creating a new file"
+confidence: 0.8
+domain: code-style
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Naming Files
+
+## Action
+
+Use snake_case naming convention
+
+## Evidence
+
+- Analyzed file naming patterns in repository
+- Dominant pattern: snake_case
+
+---
+id: vibe-thinker-import-relative
+trigger: "when importing modules"
+confidence: 0.75
+domain: code-style
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Import Relative
+
+## Action
+
+Use relative imports for project files
+
+## Evidence
+
+- Import analysis shows relative import pattern
+- Example: import { x } from '../lib/x'
+
+---
+id: vibe-thinker-export-style
+trigger: "when exporting from a module"
+confidence: 0.7
+domain: code-style
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Export Style
+
+## Action
+
+Prefer named exports
+
+## Evidence
+
+- Export pattern analysis
+- Dominant style: named
+
+---
+id: vibe-thinker-test-separate
+trigger: "when writing tests"
+confidence: 0.8
+domain: testing
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Test Separate
+
+## Action
+
+Place tests in the tests/ or __tests__/ directory, mirroring src structure
+
+## Evidence
+
+- Separate test directory pattern detected
+- Tests live in dedicated test folders
+
+---
+id: vibe-thinker-test-naming
+trigger: "when creating a test file"
+confidence: 0.85
+domain: testing
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Test Naming
+
+## Action
+
+Name test files using the pattern: *.test.ts
+
+## Evidence
+
+- File pattern: *.test.ts
+- Consistent across test files
+
+---
+id: vibe-thinker-test-types
+trigger: "when planning tests for a feature"
+confidence: 0.7
+domain: testing
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Test Types
+
+## Action
+
+Write unit, integration, e2e tests to match project standards
+
+## Evidence
+
+- Test types detected: unit, integration, e2e
+- Coverage config: yes
+
+---
+id: vibe-thinker-workflow-feature-development
+trigger: "when implementing a new feature"
+confidence: 0.9
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Feature Development
+
+## Action
+
+Follow the feature-development workflow:
+1. Add feature implementation
+2. Add tests for feature
+3. Update documentation
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~18x per month
+- Files: **/*.test.*, **/api/**
+
+---
+id: vibe-thinker-workflow-feature-development-with-test-and-doc-update
+trigger: "when doing feature development with test and doc update"
+confidence: 0.6
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Feature Development With Test And Doc Update
+
+## Action
+
+Follow the feature-development-with-test-and-doc-update workflow:
+1. Implement new feature in one or more core modules.
+2. Add or update integration/unit tests covering the new feature.
+3. Update or add documentation files describing the feature.
+4. Update .env.example and/or configuration as needed.
+5. Update CHANGELOG.md and/or AGENTS.md to document the change.
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~2x per month
+- Files: *.py, tests/test_*.py, AGENTS.md
+
+---
+id: vibe-thinker-workflow-ci-gate-or-proof-bundle-hardening
+trigger: "when doing ci gate or proof bundle hardening"
+confidence: 0.6
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Ci Gate Or Proof Bundle Hardening
+
+## Action
+
+Follow the ci-gate-or-proof-bundle-hardening workflow:
+1. Add or update scripts for verification (e.g., scripts/verify_proof_bundle.sh, scripts/check_debt_cap.sh).
+2. Modify or add GitHub Actions workflow files to invoke new scripts.
+3. Update or add test files to cover new verification logic.
+4. Update gate_results/* and related output files.
+5. Update documentation to reflect new gates or checks.
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~2x per month
+- Files: scripts/*.sh, .github/workflows/*.yml, gate_results/*
+
+---
+id: vibe-thinker-workflow-lint-fix-and-static-analysis-hardening
+trigger: "when doing lint fix and static analysis hardening"
+confidence: 0.6
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Lint Fix And Static Analysis Hardening
+
+## Action
+
+Follow the lint-fix-and-static-analysis-hardening workflow:
+1. Run linter(s) (e.g., flake8, ruff) and static analyzers.
+2. Fix reported errors and warnings across all affected files.
+3. Add static analysis hints (e.g., __getattr__ for proxy modules).
+4. Verify all files pass lint and static analysis checks.
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~2x per month
+- Files: *.py, tests/test_*.py, vibe_thinker/*.py
+
+---
+id: vibe-thinker-workflow-test-infrastructure-expansion
+trigger: "when doing test infrastructure expansion"
+confidence: 0.6
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Test Infrastructure Expansion
+
+## Action
+
+Follow the test-infrastructure-expansion workflow:
+1. Create new test files for the new test type (e.g., fuzz, e2e, property-based).
+2. Add supporting scripts or configuration (e.g., scripts/test_coverage.sh, cypress.config.js).
+3. Update CI workflows to include or document the new tests.
+4. Document test usage in AGENTS.md or tests/e2e/README.md.
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~2x per month
+- Files: tests/test_*.py, tests/e2e/*, scripts/*.sh
+
+---
+id: vibe-thinker-workflow-packaging-and-installation-hardening
+trigger: "when doing packaging and installation hardening"
+confidence: 0.6
+domain: workflow
+source: repo-analysis
+source_repo: https://github.com/dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Workflow Packaging And Installation Hardening
+
+## Action
+
+Follow the packaging-and-installation-hardening workflow:
+1. Update pyproject.toml to include new or missing modules.
+2. Add or update tests that verify wheel installation and importability.
+3. Regenerate or update related test files and documentation.
+
+## Evidence
+
+- Workflow detected from commit patterns
+- Frequency: ~2x per month
+- Files: pyproject.toml, tests/test_pyproject_pymodules.py, tests/test_wheel_install.py
+
+---
+id: vibe-thinker-instinct-naming-files
+trigger: "When creating a new file"
+confidence: 0.9
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Naming Files
+
+## Action
+
+Name the file using snake_case
+
+## Evidence
+
+- Pattern in namingConventions.files: snake_case
+
+---
+id: vibe-thinker-instinct-naming-functions
+trigger: "When defining a new function"
+confidence: 0.8
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Naming Functions
+
+## Action
+
+Name the function using camelCase
+
+## Evidence
+
+- Pattern in namingConventions.functions: camelCase
+
+---
+id: vibe-thinker-instinct-naming-classes
+trigger: "When defining a new class"
+confidence: 0.9
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Naming Classes
+
+## Action
+
+Name the class using PascalCase
+
+## Evidence
+
+- Pattern in namingConventions.classes: PascalCase
+
+---
+id: vibe-thinker-instinct-naming-constants
+trigger: "When defining a constant"
+confidence: 0.9
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Naming Constants
+
+## Action
+
+Name the constant using SCREAMING_SNAKE_CASE
+
+## Evidence
+
+- Pattern in namingConventions.constants: SCREAMING_SNAKE_CASE
+
+---
+id: vibe-thinker-instinct-imports-relative
+trigger: "When importing modules within the package"
+confidence: 0.8
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Imports Relative
+
+## Action
+
+Use relative imports
+
+## Evidence
+
+- Pattern in importStyle: relative
+
+---
+id: vibe-thinker-instinct-exports-named
+trigger: "When exporting functions or classes"
+confidence: 0.7
+domain: code-style
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Exports Named
+
+## Action
+
+Use named exports
+
+## Evidence
+
+- Pattern in exportStyle: named
+
+---
+id: vibe-thinker-instinct-test-file-pattern
+trigger: "When adding a new test file"
+confidence: 0.9
+domain: testing
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Test File Pattern
+
+## Action
+
+Name the file as tests/test_*.py or *.test.ts for TypeScript
+
+## Evidence
+
+- Pattern in testing.filePattern: *.test.ts
+- Pattern in files: tests/test_*.py
+
+---
+id: vibe-thinker-instinct-test-types
+trigger: "When writing tests"
+confidence: 0.8
+domain: testing
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Test Types
+
+## Action
+
+Include unit, integration, and e2e test types as appropriate
+
+## Evidence
+
+- Pattern in testing.testTypes: unit, integration, e2e
+
+---
+id: vibe-thinker-instinct-test-coverage
+trigger: "When configuring tests"
+confidence: 0.8
+domain: testing
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Test Coverage
+
+## Action
+
+Ensure test coverage is configured and measured
+
+## Evidence
+
+- Pattern in testing.coverageConfig: true
+
+---
+id: vibe-thinker-instinct-git-commit-conventional
+trigger: "When making a commit"
+confidence: 0.95
+domain: git
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Git Commit Conventional
+
+## Action
+
+Use conventional commit format with 'feat:' or 'fix:' prefixes
+
+## Evidence
+
+- Pattern in commits.prefixes: feat, fix
+- Seen in commit examples
+
+---
+id: vibe-thinker-instinct-git-commit-length
+trigger: "When writing a commit message"
+confidence: 0.8
+domain: git
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Git Commit Length
+
+## Action
+
+Keep the commit message concise, around 70 characters on average
+
+## Evidence
+
+- Pattern in commits.averageLength: 71
+
+---
+id: vibe-thinker-instinct-feature-development
+trigger: "When adding a new major feature or capability"
+confidence: 0.95
+domain: workflow
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Feature Development
+
+## Action
+
+Implement the feature, add/update tests, update documentation, update .env.example/config, and update CHANGELOG.md/AGENTS.md
+
+## Evidence
+
+- Workflow: feature-development-with-test-and-doc-update
+- Commit sequence and files involved
+
+---
+id: vibe-thinker-instinct-ci-gate-hardening
+trigger: "When enforcing stricter CI/release hygiene or adding verification steps"
+confidence: 0.9
+domain: workflow
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Ci Gate Hardening
+
+## Action
+
+Add/update verification scripts, update GitHub Actions workflows, add/update tests, update gate_results, and update documentation
+
+## Evidence
+
+- Workflow: ci-gate-or-proof-bundle-hardening
+- Commit sequence and files involved
+
+---
+id: vibe-thinker-instinct-lint-fix
+trigger: "When ensuring the codebase is clean for lint/static analysis"
+confidence: 0.95
+domain: workflow
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Lint Fix
+
+## Action
+
+Run linter(s) and static analyzers, fix errors/warnings, add static analysis hints, and verify all files pass checks
+
+## Evidence
+
+- Workflow: lint-fix-and-static-analysis-hardening
+- Seen in commits: fix: resolve flake8 lint errors...
+
+---
+id: vibe-thinker-instinct-test-infra-expansion
+trigger: "When improving test coverage or adding new test methodologies"
+confidence: 0.9
+domain: workflow
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Test Infra Expansion
+
+## Action
+
+Create new test files for the new test type, add supporting scripts/config, update CI workflows, and document test usage
+
+## Evidence
+
+- Workflow: test-infrastructure-expansion
+- Commit sequence and files involved
+
+---
+id: vibe-thinker-instinct-packaging-hardening
+trigger: "When adding new modules or fixing packaging/installation issues"
+confidence: 0.85
+domain: workflow
+source: repo-analysis
+source_repo: dawsonblock/vibe-thinker
+---
+
+# Vibe Thinker Instinct Packaging Hardening
+
+## Action
+
+Update pyproject.toml, add/update install/import tests, and update related docs
+
+## Evidence
+
+- Workflow: packaging-and-installation-hardening
+- Commit sequence and files involved
+
