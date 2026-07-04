@@ -91,3 +91,17 @@ class TestPyprojectPymodules:
             f"py-modules lists non-existent modules: "
             f"{sorted(real_phantom)}"
         )
+
+    def test_package_mirror_exists(self):
+        """Every root wrapper in py-modules must have a real implementation
+        under vibe_thinker/."""
+        pyproject_mods = _pyproject_pymodules()
+        missing_mirror = set()
+        for mod in pyproject_mods:
+            pkg_path = os.path.join(ROOT, "vibe_thinker", mod + ".py")
+            if not os.path.exists(pkg_path):
+                missing_mirror.add(mod)
+        assert not missing_mirror, (
+            f"Root wrappers without vibe_thinker/ mirror: "
+            f"{sorted(missing_mirror)}"
+        )

@@ -65,6 +65,7 @@ from verifiers.base import VerificationResult
 from sandbox import WarmDockerPool
 from sandbox.base import SandboxUnavailableError
 from .math_solver import solve as solve_math
+from .circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 
 
 def empty_synthesis_result(ok: bool = True) -> Dict[str, Any]:
@@ -672,6 +673,9 @@ class HybridReasoningOrchestrator:
         sona_sync_interval: int = 3600,
         federation_secret: Optional[str] = None,
         allow_static_fallback: bool = False,
+        cb_failure_threshold: int = 5,
+        cb_window_seconds: float = 60.0,
+        cb_recovery_seconds: float = 30.0,
     ):
         self.vibe_endpoint = vibe_endpoint.rstrip("/")
         self.generalist_endpoint = generalist_endpoint.rstrip("/")
@@ -793,6 +797,27 @@ class HybridReasoningOrchestrator:
         # avoid TCP connection overhead. Closed in cleanup().
         self._http_session: Optional[aiohttp.ClientSession] = None
         self._session_lock = asyncio.Lock()
+
+        # Circuit breakers for model backends. Fail fast after repeated
+        # transport failures to prevent cascade under degraded endpoints.
+        self._cb_generalist = CircuitBreaker(
+            "generalist",
+            failure_threshold=cb_failure_threshold,
+            window_seconds=cb_window_seconds,
+            recovery_seconds=cb_recovery_seconds,
+        )
+        self._cb_specialist = CircuitBreaker(
+            "specialist",
+            failure_threshold=cb_failure_threshold,
+            window_seconds=cb_window_seconds,
+            recovery_seconds=cb_recovery_seconds,
+        )
+        self._cb_code_specialist = CircuitBreaker(
+            "code_specialist",
+            failure_threshold=cb_failure_threshold,
+            window_seconds=cb_window_seconds,
+            recovery_seconds=cb_recovery_seconds,
+        )
 
         self.reasoner = VibeThinkerCLRAsync(
             server_url=vibe_endpoint,
@@ -1368,7 +1393,17 @@ class HybridReasoningOrchestrator:
         directly. This constrains the generalist to valid JSON for the
         logic-constraints translation step, eliminating the malformed-JSON
         parse failure mode the retry loop was working around.
+
+        Guarded by a circuit breaker that opens after repeated transport
+        failures, fail-closing to protect the host from a degraded backend.
         """
+        return await self._cb_generalist.call(
+            lambda: self._call_generalist_raw(query, max_tokens, grammar)
+        )
+
+    async def _call_generalist_raw(self, query: str, max_tokens: int = 4096,
+                                    grammar: Optional[str] = None) -> str:
+        """Implementation of _call_generalist without breaker logic."""
         session = await self._get_session()
         chat_payload = {
             "messages": [{"role": "user", "content": query}],
@@ -1457,7 +1492,18 @@ class HybridReasoningOrchestrator:
     async def _call_specialist_plain(
         self, query: str, max_tokens: int = 8192
     ) -> str:
-        """Plain VibeThinker generation without CLR. Uses a real session."""
+        """Plain VibeThinker generation without CLR. Uses a real session.
+
+        Guarded by a circuit breaker for the specialist backend.
+        """
+        return await self._cb_specialist.call(
+            lambda: self._call_specialist_plain_raw(query, max_tokens)
+        )
+
+    async def _call_specialist_plain_raw(
+        self, query: str, max_tokens: int = 8192
+    ) -> str:
+        """Implementation of _call_specialist_plain without breaker logic."""
         session = await self._get_session()
         return await self.reasoner.generate_plain(session, query, max_tokens)
 
@@ -1474,7 +1520,17 @@ class HybridReasoningOrchestrator:
         Note: this is plain generation — it does NOT run the CLR claim-level
         reliability loop. Code correctness is expected to be checked
         downstream by the CodeVerifier (sandbox), not by self-claims.
+
+        Guarded by a circuit breaker for the code-specialist backend.
         """
+        return await self._cb_code_specialist.call(
+            lambda: self._call_code_specialist_raw(query, max_tokens)
+        )
+
+    async def _call_code_specialist_raw(
+        self, query: str, max_tokens: int = 4096
+    ) -> str:
+        """Implementation of _call_code_specialist without breaker logic."""
         if not self.code_specialist_endpoint:
             raise RuntimeError("No code_specialist_endpoint configured")
         session = await self._get_session()

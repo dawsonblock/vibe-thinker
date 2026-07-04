@@ -188,6 +188,7 @@ py-modules = [
     "chain_verifier",
     "feature_flags",
     "timestamp_authority",
+    "circuit_breaker",
 ]
 include-package-data = true
 

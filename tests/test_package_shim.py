@@ -71,6 +71,19 @@ class TestPackageShim:
         assert callable(verify_chain_file)
         assert callable(is_ruvllm_enabled)
 
+    def test_real_module_lives_in_package(self):
+        """The real implementation must be under vibe_thinker/, not the root."""
+        import os
+        pkg_file = os.path.join(
+            os.path.dirname(__file__), "..", "vibe_thinker", "hybrid_orchestrator.py"
+        )
+        root_file = os.path.join(
+            os.path.dirname(__file__), "..", "hybrid_orchestrator.py"
+        )
+        assert os.path.exists(pkg_file), "Real module missing in vibe_thinker/"
+        # The root file should now be a small wrapper, not the 160KB implementation.
+        assert os.path.getsize(root_file) < 1000, "Root file still contains real implementation"
+
     def test_optional_module_missing_is_silent(self):
         """Modules with missing optional deps should not crash the import."""
         # federation_server requires fastapi; if not installed, the
