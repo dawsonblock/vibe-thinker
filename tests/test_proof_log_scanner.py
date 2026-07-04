@@ -157,3 +157,42 @@ class TestProofLogScanner:
             "proof logs were not regenerated after version bump:\n" +
             "\n".join(offenders)
         )
+
+    def test_no_failed_test_summaries(self):
+        """No gate_results/*.txt should contain evidence of failed tests.
+
+        Scans for pytest failure markers (FAILED, ERROR, "N failed"),
+        interrupted/timeout evidence, and SECURITY assertions. These
+        indicate a proof log captured a failing run but was shipped
+        as if it passed.
+        """
+        fail_patterns = [
+            re.compile(r"^FAILED\b", re.MULTILINE),
+            re.compile(r"^ERROR\b", re.MULTILINE),
+            re.compile(r"\b([1-9]\d*)\s+failed\b", re.IGNORECASE),
+            re.compile(r"interrupted\b.*timeout", re.IGNORECASE),
+            re.compile(r"Terminated:\s*\d+", re.IGNORECASE),
+            re.compile(r"^TIMEOUT\b", re.MULTILINE),
+            re.compile(r"SECURITY:\s", re.IGNORECASE),
+        ]
+        offenders = []
+        for fpath in _gate_result_files():
+            fname = os.path.basename(fpath)
+            with open(fpath, errors="replace") as f:
+                content = f.read()
+            for pat in fail_patterns:
+                m = pat.search(content)
+                if m:
+                    line_start = content.rfind("\n", 0, m.start()) + 1
+                    line_end = content.find("\n", m.end())
+                    if line_end == -1:
+                        line_end = len(content)
+                    line = content[line_start:line_end].strip()
+                    offenders.append(f"{fname}: {line}")
+                    break
+        assert not offenders, (
+            "gate_results/*.txt contains evidence of failed tests — "
+            "proof logs captured a failing run. Regenerate them after "
+            "fixing the failures:\n" +
+            "\n".join(offenders)
+        )

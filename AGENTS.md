@@ -101,7 +101,7 @@
 - Trajectory synthesis: `python3 -m pytest tests/test_trajectory_synthesis.py -q`
 - AgentDB migration: `python3 -m pytest tests/test_migration.py -q`
 - Network allow-listing: `python3 -m pytest tests/test_network_allowlist.py -q`
-- Sandbox bypass tests (ENFORCED_GATEWAY): `python3 -m pytest tests/test_sandbox_bypass.py -q` (10 hostile network bypass attempts; requires Docker + sandbox image)
+- Sandbox bypass tests (ENFORCED_GATEWAY): `python3 -m pytest tests/test_sandbox_bypass.py -q` (10 hostile network bypass attempts; requires Docker + sandbox image; `/proc/1/root/etc/passwd` removed from host-path probes — in Docker PID namespace isolation, `/proc/1/root` is the container's own FS, not the host's)
 - Version-drift test: `python3 -m pytest tests/test_version_drift.py -q` (pyproject vs CLI vs summary.json vs ZIP filename)
 - AgentDB async no-leak: `python3 -m pytest tests/test_agentdb_async.py -q` (RuntimeWarning as failure)
 - Proof bundle verification gate: `bash scripts/verify_proof_bundle.sh` (compileall + ruff + doctor + smoke + version-drift + 18 critical-path test files)
@@ -116,7 +116,7 @@
 - E2e scaffold: `python3 -m pytest tests/test_e2e_scaffold.py -q` (Cypress config files exist and are valid)
 - RFC 3161 timestamping: `python3 -m pytest tests/test_timestamp_authority.py -q` (TSA request building + verification)
 - Pyproject py-modules: `python3 -m pytest tests/test_pyproject_pymodules.py -q` (all root .py modules listed in py-modules; prevents wheel-install breakage)
-- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (fails on RuntimeWarning, Traceback, stale versions in gate_results/*.txt; strict — no "contains PASS" escape hatch; ALLOWED_TRACEBACK_FILES for deliberate negative-test logs)
+- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (5 tests: fails on RuntimeWarning, Traceback, stale versions, coroutine never awaited, AND failed test summaries — FAILED/ERROR/N failed/SECURITY/interrupted/Terminated; strict — no "contains PASS" escape hatch; ALLOWED_TRACEBACK_FILES for deliberate negative-test logs)
 - Gate summary generator: `python scripts/generate_gate_summary.py` (runs all gates, writes truthful summary.json; `--check-only` for compileall+ruff+scanner only; `--skip-slow` to skip pytest gates; proof_bundle_passed is derived from actual results, never hand-set)
 - Real /ask endpoint: `python3 -m pytest tests/test_prod_surface.py::TestRealAskEndpoint -q` (uses real web.app.create_app() with fake orchestrator)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`

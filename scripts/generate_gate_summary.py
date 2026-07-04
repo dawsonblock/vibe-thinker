@@ -62,6 +62,14 @@ def _scan_proof_logs() -> tuple[bool, list[str]]:
     """Run the proof log scanner checks inline (no pytest needed).
 
     Returns (passed, offenders).
+
+    Scans for:
+      - RuntimeWarning
+      - coroutine never awaited
+      - Traceback (most recent call last)
+      - Stale version strings
+      - Failed test summaries (FAILED, ERROR, "N failed", "interrupted",
+        "Terminated", "TIMEOUT")
     """
     offenders: list[str] = []
     if not GATE_RESULTS.is_dir():
@@ -70,6 +78,19 @@ def _scan_proof_logs() -> tuple[bool, list[str]]:
     txt_files = sorted(GATE_RESULTS.glob("*.txt"))
     current_version = _pyproject_version()
     version_pattern = re.compile(r"\d+\.\d+\.\d+a\d+")
+
+    # Patterns that indicate a failed test run in a proof log.
+    # These are checked per-line to avoid false positives from words
+    # like "failed" appearing in descriptive text.
+    fail_patterns = [
+        re.compile(r"^FAILED\b", re.MULTILINE),
+        re.compile(r"^ERROR\b", re.MULTILINE),
+        re.compile(r"\b([1-9]\d*)\s+failed\b", re.IGNORECASE),
+        re.compile(r"interrupted\b.*timeout", re.IGNORECASE),
+        re.compile(r"Terminated:\s*\d+", re.IGNORECASE),
+        re.compile(r"^TIMEOUT\b", re.MULTILINE),
+        re.compile(r"SECURITY:\s", re.IGNORECASE),
+    ]
 
     for fpath in txt_files:
         fname = fpath.name
@@ -92,6 +113,18 @@ def _scan_proof_logs() -> tuple[bool, list[str]]:
                     f"{fname}: stale versions {sorted(stale)} "
                     f"(expected {current_version})"
                 )
+        # Check for failed test summaries
+        for pat in fail_patterns:
+            m = pat.search(content)
+            if m:
+                # Extract the matching line for context
+                line_start = content.rfind("\n", 0, m.start()) + 1
+                line_end = content.find("\n", m.end())
+                if line_end == -1:
+                    line_end = len(content)
+                line = content[line_start:line_end].strip()
+                offenders.append(f"{fname}: failed test evidence: {line}")
+                break  # one hit per file is enough
 
     return len(offenders) == 0, offenders
 

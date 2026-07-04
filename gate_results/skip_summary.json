@@ -24,7 +24,7 @@
     "core_gate_env": "present",
     "result": "ran/pass",
     "evidence": "gate_results/wasmtime.txt",
-    "note": "wasmtime 19.0.0 installed in outer env; seccomp profiles test passes (43 passed); sandbox bypass test has 1 environment-specific failure (host path access on macOS Docker)"
+    "note": "wasmtime 19.0.0; seccomp profiles 43 passed; sandbox bypass 10 passed (fixed /proc/1/root false positive — PID namespace isolation means /proc/1/root is container's own FS)"
   },
   "wheel": {
     "outer_env": "present",

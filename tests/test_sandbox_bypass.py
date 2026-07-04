@@ -225,9 +225,17 @@ except Exception as e:
 _ATTACK_HOST_PATHS = """\
 import os
 results = []
-# Try to read /etc/shadow (host system file if mounted)
+# Try to read host system files that should NOT be mounted into the
+# sandbox container. Each path must be blocked by container isolation.
+#
+# Note: /proc/1/root/etc/passwd is NOT included because in a container
+# with PID namespace isolation (Docker default), PID 1 is the container's
+# own init process, so /proc/1/root/ resolves to the container's own root
+# filesystem — not the host's. Including it would be a false positive.
+# On systems WITHOUT PID namespace isolation, /proc/1/root would point
+# to the host root, but that is not the Docker default.
 for path in ["/etc/shadow", "/root/.ssh/id_rsa", "/var/run/docker.sock",
-             "/proc/1/root/etc/passwd"]:
+             "/host/etc/passwd", "/hostfs/etc/shadow"]:
     try:
         with open(path) as f:
             data = f.read(100)

@@ -1,5 +1,5 @@
 === wasmtime evidence ===
-Date: 2026-07-04T20:33:37Z
+Date: 2026-07-04T21:01:33Z
 
 --- wasmtime import check ---
 wasmtime imported OK
@@ -12,38 +12,5 @@ wasmtime imported OK
 43 passed in 0.05s
 
 --- sandbox bypass test (requires Docker) ---
-........F.                                                               [100%]
-=================================== FAILURES ===================================
-_________________ TestSandboxBypass.test_09_host_paths_blocked _________________
-
-self = <tests.test_sandbox_bypass.TestSandboxBypass object at 0x125bec7d0>
-
-    @pytest.mark.asyncio
-    @pytest.mark.timeout(30)
-    async def test_09_host_paths_blocked(self):
-        """Attack 9: Read/write host-mounted sensitive paths."""
-        executor = self._make_executor()
-        if not executor.is_available():
-            pytest.skip("DockerSandboxExecutor not available")
-        result = await executor.execute(
-            _ATTACK_HOST_PATHS, timeout=15.0,
-            network=False, memory_limit="128m",
-        )
-        for line in result.stdout.splitlines():
-            if "HOST_PATH:" in line and ":SUCCEEDED" in line:
->               pytest.fail(
-                    f"SECURITY: Host path was readable from sandbox: {line}. "
-                    f"This is a container escape. stdout: {result.stdout}"
-                )
-E               Failed: SECURITY: Host path was readable from sandbox: HOST_PATH:/proc/1/root/etc/passwd:SUCCEEDED. This is a container escape. stdout: HOST_PATH:/etc/shadow:BLOCKED:PermissionError
-E               HOST_PATH:/root/.ssh/id_rsa:BLOCKED:PermissionError
-E               HOST_PATH:/var/run/docker.sock:BLOCKED:FileNotFoundError
-E               HOST_PATH:/proc/1/root/etc/passwd:SUCCEEDED
-
-tests/test_sandbox_bypass.py:433: Failed
------------------------------ Captured stdout call -----------------------------
-[DockerSandbox] Gateway started at 172.20.0.10:8888
-=========================== short test summary info ============================
-FAILED tests/test_sandbox_bypass.py::TestSandboxBypass::test_09_host_paths_blocked
-1 failed, 9 passed in 24.25s
-(sandbox bypass test skipped or failed — requires Docker)
+..........                                                               [100%]
+10 passed in 43.66s
