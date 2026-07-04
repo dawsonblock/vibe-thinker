@@ -94,4 +94,7 @@ python -m pytest \
   tests/test_sandbox_violation.py \
   -q --no-header
 
+echo "[proof] === generate truthful summary ==="
+python scripts/generate_gate_summary.py --skip-slow
+
 echo "[proof] === ALL PROOF-BUNDLE GATES PASSED ==="

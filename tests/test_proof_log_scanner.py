@@ -94,26 +94,36 @@ class TestProofLogScanner:
             "\n".join(offenders)
         )
 
-    def test_no_tracebacks(self):
-        """No gate_results/*.txt should contain unhandled Traceback.
+    # Files that are explicitly allowlisted to contain Traceback text
+    # (e.g. negative-test logs that demonstrate error handling). Add a
+    # file here ONLY if it is a deliberate negative-test artifact, not
+    # a stale proof log.
+    ALLOWED_TRACEBACK_FILES: set = set()
 
-        Note: some logs may legitimately contain 'Traceback' in
-        passing (e.g. a test that verifies error handling). We
-        flag only files where Traceback appears without a
-        corresponding 'PASSED' or 'OK' nearby.
+    def test_no_tracebacks(self):
+        """No gate_results/*.txt should contain 'Traceback (most recent
+        call last)' unless explicitly allowlisted as a negative-test log.
+
+        This is strict by design: a Traceback in a proof log means an
+        unhandled exception occurred during the proof run. The old
+        'contains PASSED somewhere' escape hatch was too weak — it
+        allowed stale logs with exceptions to ship as long as the file
+        also contained passing results elsewhere. That masked real bugs.
         """
         offenders = []
         for fpath in _gate_result_files():
+            fname = os.path.basename(fpath)
+            if fname in self.ALLOWED_TRACEBACK_FILES:
+                continue
             with open(fpath, errors="replace") as f:
                 content = f.read()
             if "Traceback (most recent call last)" in content:
-                # Check if the file overall passed
-                if "PASSED" not in content and "OK" not in content \
-                        and "passed" not in content.lower():
-                    offenders.append(os.path.basename(fpath))
+                offenders.append(fname)
         assert not offenders, (
-            "gate_results/*.txt contains unhandled Traceback "
-            "without passing result — proof logs may be stale:\n" +
+            "gate_results/*.txt contains 'Traceback (most recent call "
+            "last)' — proof logs have unhandled exceptions. Regenerate "
+            "them. If this is a deliberate negative-test log, add the "
+            "filename to ALLOWED_TRACEBACK_FILES:\n" +
             "\n".join(offenders)
         )
 

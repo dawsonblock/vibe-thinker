@@ -116,7 +116,8 @@
 - E2e scaffold: `python3 -m pytest tests/test_e2e_scaffold.py -q` (Cypress config files exist and are valid)
 - RFC 3161 timestamping: `python3 -m pytest tests/test_timestamp_authority.py -q` (TSA request building + verification)
 - Pyproject py-modules: `python3 -m pytest tests/test_pyproject_pymodules.py -q` (all root .py modules listed in py-modules; prevents wheel-install breakage)
-- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (fails on RuntimeWarning, Traceback, stale versions in gate_results/*.txt)
+- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (fails on RuntimeWarning, Traceback, stale versions in gate_results/*.txt; strict — no "contains PASS" escape hatch; ALLOWED_TRACEBACK_FILES for deliberate negative-test logs)
+- Gate summary generator: `python scripts/generate_gate_summary.py` (runs all gates, writes truthful summary.json; `--check-only` for compileall+ruff+scanner only; `--skip-slow` to skip pytest gates; proof_bundle_passed is derived from actual results, never hand-set)
 - Real /ask endpoint: `python3 -m pytest tests/test_prod_surface.py::TestRealAskEndpoint -q` (uses real web.app.create_app() with fake orchestrator)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`

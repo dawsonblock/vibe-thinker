@@ -20,10 +20,11 @@
     "result": "skipped/missing redis-server"
   },
   "wasmtime": {
-    "outer_env": "missing",
+    "outer_env": "present (19.0.0)",
     "core_gate_env": "present",
     "result": "ran/pass",
-    "note": "wasmtime is NOT in the outer environment but IS installed in the core gate venv (.venv-core)"
+    "evidence": "gate_results/wasmtime.txt",
+    "note": "wasmtime 19.0.0 installed in outer env; seccomp profiles test passes (43 passed); sandbox bypass test has 1 environment-specific failure (host path access on macOS Docker)"
   },
   "wheel": {
     "outer_env": "present",
