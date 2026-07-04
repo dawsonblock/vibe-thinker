@@ -51,6 +51,27 @@ python -m pytest tests/test_pyproject_pymodules.py -q --no-header
 echo "[proof] === proof log scanner ==="
 python -m pytest tests/test_proof_log_scanner.py -q --no-header
 
+echo "[proof] === package shim ==="
+python -m pytest tests/test_package_shim.py -q --no-header
+
+echo "[proof] === prod surface (real /ask) ==="
+python -m pytest tests/test_prod_surface.py -q --no-header
+
+echo "[proof] === wheel install ==="
+python -m pytest tests/test_wheel_install.py -q --no-header
+
+echo "[proof] === timestamp authority ==="
+python -m pytest tests/test_timestamp_authority.py -q --no-header
+
+echo "[proof] === chain verifier ==="
+python -m pytest tests/test_chain_verifier.py -q --no-header
+
+echo "[proof] === feature flags ==="
+python -m pytest tests/test_feature_flags.py -q --no-header
+
+echo "[proof] === seccomp profiles ==="
+python -m pytest tests/test_seccomp_profiles.py -q --no-header
+
 echo "[proof] === critical-path tests ==="
 python -m pytest \
   tests/test_orchestrator_runtime_spine.py \

@@ -16,9 +16,9 @@
       "detail": ""
     },
     {
-      "phase": "Phase 3",
-      "ok": false,
-      "detail": "Command '['/Users/dawsonblock/.pyenv/versions/3.12.0/bin/python', 'run_ui.py', '--help']' timed out "
+      "phase": "Phase 3: Web UI",
+      "ok": true,
+      "detail": ""
     },
     {
       "phase": "Phase 4: Web Security",
@@ -109,8 +109,8 @@
     "final_report_names_every_failure": true
   },
   "summary": {
-    "passed": 9,
-    "failed": 1,
+    "passed": 10,
+    "failed": 0,
     "total": 10
   }
 }

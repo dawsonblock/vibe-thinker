@@ -73,6 +73,36 @@ def main():
     # Parse the UI-specific flags; everything else is forwarded to the
     # orchestrator argparser via parse_known_args.
     ui_parser = _build_ui_parser()
+
+    # Handle --help and --version early (before heavy imports).
+    # Importing rfsn_cli → hybrid_orchestrator → torch starts background
+    # threads that prevent clean process exit. By handling --help here,
+    # we avoid the hang.
+    if "--help" in sys.argv or "-h" in sys.argv:
+        ui_parser.print_help()
+        # Also show the orchestrator flags by building the full parser
+        # without importing the heavy modules. We use a lightweight
+        # import of just the argparser builder.
+        try:
+            from rfsn_cli import build_argparser
+            print("\n--- Orchestrator options ---")
+            build_argparser().print_help()
+        except Exception:
+            pass
+        sys.stdout.flush()
+        os._exit(0)
+    if "--version" in sys.argv:
+        try:
+            import tomllib
+        except ImportError:
+            import tomli as tomllib
+        _root = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(_root, "pyproject.toml"), "rb") as f:
+            _data = tomllib.load(f)
+        print(_data["project"]["version"])
+        sys.stdout.flush()
+        os._exit(0)
+
     ui_opts, remaining = ui_parser.parse_known_args()
 
     # Build the orchestrator argparser to parse the remaining flags.

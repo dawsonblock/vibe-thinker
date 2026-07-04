@@ -157,6 +157,10 @@
   key if none is provided. Use `--no-api-key` to disable (dev mode only).
   The library layer (`web_security.configure_security`) is unchanged —
   callers must still pass `api_key=` explicitly.
+- **run_ui.py --help/--version early exit**: `run_ui.py` handles `--help`
+  and `--version` before importing `rfsn_cli` → `hybrid_orchestrator` →
+  `torch`, which starts background threads that prevent clean process
+  exit. Uses `os._exit(0)` after printing, same pattern as `rfsn_cli.py`.
 - **Threat model**: `SECURITY.md` documents 7 threat surfaces (sandbox
   execution, SNI proxy egress, web API, parser injection, supply chain,
   audit log integrity, federation trust model) with mitigations and known

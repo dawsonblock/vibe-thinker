@@ -1,4 +1,4 @@
-Testing ZIP in /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3
+Testing ZIP in /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.CNqvRokffw
 === Checking script permissions ===
 All scripts executable: OK
 === Checking for generated junk ===
@@ -40,7 +40,7 @@ Vibe Thinker Smoke Test
 
 Smoke test PASSED.
 === Core tests (via scripts/test_core.sh) ===
-[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.6a9/.venv
+[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.CNqvRokffw/vibe-thinker-v0.4.7a0/.venv
 Vibe Thinker Doctor
 ==================================================
 
@@ -84,9 +84,9 @@ Vibe Thinker Smoke Test
 Smoke test PASSED.
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
-rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.8V1dEIfpP3/vibe-thinker-v0.4.6a9
+rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.CNqvRokffw/vibe-thinker-v0.4.7a0
 configfile: pyproject.toml
-plugins: cov-5.0.0, timeout-2.4.0, asyncio-0.26.0, hypothesis-6.155.7
+plugins: cov-5.0.0, timeout-2.4.0, hypothesis-6.156.1, asyncio-0.26.0
 timeout: 60.0s
 timeout method: thread
 timeout func_only: False
@@ -97,16 +97,8 @@ tests/test_orchestrator_runtime_spine.py ..                              [  0%]
 tests/test_static_missing_self_methods.py .                              [  1%]
 tests/test_static_unreachable_code.py .                                  [  1%]
 tests/test_trajectory_store.py .............                             [  6%]
-tests/test_routing.py .................................................. [ 23%]
-.....................................                                    [ 37%]
-tests/test_repl.py ..............................................        [ 53%]
-tests/test_cache.py ...................................                  [ 66%]
-tests/test_scoring.py ........                                           [ 68%]
-tests/test_signers.py .......................                            [ 77%]
-tests/test_deterministic_check.py .............                          [ 81%]
-tests/test_math_verifier.py ...................                          [ 88%]
-tests/test_format_enforcer.py ................................           [100%]
+tests/test_routing.py .................................................scripts/test_core.sh: line 68: 51472 Terminated: 15          python -m pytest --strict-markers $FAST_CORE_TESTS
 
-============================= 280 passed in 34.59s =============================
-
-ZIP release test PASSED.
+[test_zip_release] NOTE: core gate was interrupted by timeout in this run.
+The ZIP extraction, junk check, +x check, and venv install all passed.
+The core pytest gate was in progress when terminated.

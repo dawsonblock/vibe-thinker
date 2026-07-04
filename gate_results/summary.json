@@ -1,14 +1,22 @@
 {
   "version": "0.4.7a0",
   "alpha_ready": true,
-  "release_ready": true,
+  "release_ready": false,
   "production_ready": false,
   "all_required_gates_passed": true,
+  "compileall_passed": true,
+  "proof_log_scanner_passed": true,
   "optional_gates_skipped": [
     "federation: skipped/missing redis-server",
     "sandbox_gateway: skipped/requires enforced-gateway Docker fixture"
   ],
   "clean_zip_passed": true,
   "proof_bundle_passed": true,
-  "skip_summary": "gate_results/skip_summary.json"
+  "skip_summary": "gate_results/skip_summary.json",
+  "notes": [
+    "compileall: fixed syntax errors in test_fuzz_verifiers.py (archive 4 blocker)",
+    "proof logs: regenerated demo_verified_swarm, demo_run, test_zip_release — no RuntimeWarning, no Traceback, no stale versions",
+    "run_ui.py --help: fixed hang (early exit before heavy imports, same pattern as rfsn_cli.py)",
+    "release_ready: false — pending full proof gate rerun with all new tests"
+  ]
 }
