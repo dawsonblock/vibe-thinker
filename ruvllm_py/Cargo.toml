@@ -40,7 +40,7 @@ ruvllm = { version = "2.3", default-features = false, features = ["async-runtime
 # build. If a future ruvllm version pulls these in without candle, add
 # them to the base [dependencies] section too.
 rustls-webpki = { version = "0.103", optional = true }
-lru = { version = "0.13", optional = true }
+lru = { version = "0.16.3", optional = true }
 
 # Semantic embedding pipeline (Phase 2.2): candle-transformers' BERT
 # model + tokenizers + hf-hub to run all-MiniLM-L6-v2 in-process. These

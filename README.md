@@ -15,6 +15,12 @@ Docker gates are required before trusting sandbox isolation.
 **Not production-safe.** This is alpha software. See `docs/roadmap.md`
 for the stabilization plan and frozen feature scope.
 
+**Evidence files:** `gate_results/summary.json` lists the required gates
+that passed; `gate_results/skip_summary.json` documents which optional
+prerequisites were missing in the last run (e.g., Docker, Redis, Rust).
+Optional skips do not block the alpha label; missing required evidence
+does.
+
 ## Capstone demo: `demo_logistics.py`
 
 A complex verifier-pipeline demo for local alpha. It solves a
@@ -240,17 +246,19 @@ proxy variables. The mode is never silently promoted to enforcement from
 an allow-list.
 
 `ENFORCED_GATEWAY` is the **only** mode designed to be egress
-enforcement. The executor automatically starts a gateway container
-running the SNI egress proxy, connected to both the default bridge (for
-internet access) and the `--internal` network (for sandbox access). The
-sandbox routes traffic through the gateway via `HTTP_PROXY`/`HTTPS_PROXY`
-env vars. Docker network isolation is tested: `--network none` and
-`--internal` networks block connections to the internet, cloud metadata,
-and host LAN. The allowlisted gateway/proxy egress path is validated:
-allowlisted domains are reachable through the proxy, non-allowlisted
-domains are blocked (403), and raw socket egress (bypassing the proxy)
-is blocked by the `--internal` network. It fail-closes to `--network none`
-if the gateway network or container cannot be created, and requires Docker.
+enforcement, and it is validated by the 10 hostile bypass tests in
+`tests/test_sandbox_bypass.py` (marked `requires_docker_gateway`). The
+executor automatically starts a gateway container running the SNI egress
+proxy, connected to both the default bridge (for internet access) and the
+`--internal` network (for sandbox access). The sandbox routes traffic
+through the gateway via `HTTP_PROXY`/`HTTPS_PROXY` env vars. Docker network
+isolation is tested: `--network none` and `--internal` networks block
+connections to the internet, cloud metadata, and host LAN. The allowlisted
+gateway/proxy egress path is validated: allowlisted domains are reachable
+through the proxy, non-allowlisted domains are blocked (403), and raw
+socket egress (bypassing the proxy) is blocked by the `--internal` network.
+It fail-closes to `--network none` if the gateway network or container
+cannot be created, and requires Docker.
 
 Do not run hostile code with network access enabled.
 

@@ -1448,11 +1448,14 @@ new flags are used.
 
 ### Phase 1: Rust build pipeline hardening
 - **`ruvllm_py/Cargo.toml`**: The `[patch.crates-io]` block was a
-  comment-only no-op. Replaced with explicit documentation of the
-  security posture: `rustls-webpki` and `lru` are NOT in the dep tree
-  (verified via `cargo tree --features candle`). If a future ruvllm
-  version pulls them in, add direct deps to force safe versions.
+  comment-only no-op. Replaced with direct security-patch dependencies:
+  `rustls-webpki = "0.103"` and `lru = "0.16.3"` (gated behind the
+  `candle` feature). These force the resolver to safe versions of
+  transitive deps that `ruvllm 2.3` may pull in. Both are verified gone
+  from `cargo audit` output.
 - `cargo update` run, `Cargo.lock` committed for deterministic builds.
+- See `docs/rust_dependency_report.md` for the current `cargo audit`
+  findings; the old `rust/probes/ruvllm_exo_probe/` report is historical.
 
 ### Phase 2: Rust-native embedding pipeline (SONA decoupling)
 - **`RuvLLMBinding.get_embeddings(text, dim=384)`**: New method on

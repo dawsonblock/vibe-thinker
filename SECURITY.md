@@ -174,14 +174,20 @@ and Rust dependencies (pyo3, candle).
   `web/` at `-ll -ii` severity.
 - `trivy` runs in CI — container image scan (HIGH/CRITICAL) + filesystem
   scan.
+- `pip-audit` runs in CI (`gate-matrix.yml`) — scans Python dependencies
+  declared in `pyproject.toml` for known vulnerabilities. Results are
+  informational; advisories may still exist in transitive deps or in the
+  un-pinned version ranges used locally.
 - Ruff linting (B, C4, W rules) in CI.
 - Hypothesis-based fuzz testing for parsers (`tests/test_fuzz_parsers.py`).
 
 **Known gaps:**
-- No `pip-audit` for Python dependency vulnerabilities.
-- No Python lockfile (version ranges in `pyproject.toml`, not exact pins).
+- No Python lockfile (version ranges in `pyproject.toml`, not exact pins),
+  so reproducible builds and deterministic vulnerability reports are not
+  guaranteed.
 - No SBOM (Software Bill of Materials) generation.
 - No deterministic build attestation.
+- `pip-audit` is CI-only; local installs may differ from CI resolution.
 
 ### 6. Audit log integrity (LOW)
 
@@ -246,15 +252,16 @@ report results back.
 - **cargo-audit** — Rust dependency vulnerability scanning (CI)
 - **Bandit** — Python security linter (CI, `gate-matrix.yml`)
 - **Trivy** — container image + filesystem vulnerability scanning (CI)
-- **pip-audit** — Python dependency vulnerability scanning (CI gate matrix)
+- **pip-audit** — Python dependency vulnerability scanning (CI, `gate-matrix.yml`)
 - **Hypothesis** — property-based fuzz testing for parsers
   (`tests/test_fuzz_parsers.py`, `make test-fuzz`)
 - **pytest-timeout** — test timeout enforcement (60s default)
 - **Mutation testing** — vacuous test detection
 
 ### Planned
-- **pip-audit** — Python dependency vulnerability scanning
 - **SBOM generation** — Software Bill of Materials for release artifacts
+- **Reproducible Python lockfile** — exact dependency pins for deterministic
+  vulnerability scanning and installs
 
 ## Reporting vulnerabilities
 
@@ -270,9 +277,10 @@ defaults to API-key auth at the CLI layer. Federation uses mTLS with
 Sybil-resistant reputation. CI runs bandit, trivy, cargo-audit, and
 Hypothesis fuzz tests.
 
-Remaining gaps are specific: no pip-audit, no Python lockfile, no SBOM,
-reputation is in-memory, mTLS is optional in dev mode, and the SNI proxy
-cannot fully prevent SNI spoofing without TLS interception.
+Remaining gaps are specific: no Python lockfile, no SBOM, reputation is
+in-memory, mTLS is optional in dev mode, and the SNI proxy cannot fully
+prevent SNI spoofing without TLS interception. `pip-audit` runs in CI but
+covers only the resolved CI environment, not arbitrary local installs.
 
 **Do not deploy this software in production or expose it to untrusted
 users without a full security review.**

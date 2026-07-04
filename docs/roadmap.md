@@ -26,6 +26,13 @@ now green:
 - [x] API key auth default-on (web UI + federation server)
 - [x] Job queue aging + graceful shutdown
 
+> **Honest evidence note:** Optional gates that require external
+> prerequisites (Docker, Redis, Rust, certain Python extras) are allowed
+> to report `SKIP` in the gate matrix. `alpha_ready` only means the
+> required core gates and the available optional gates passed; it does
+> not mean every optional topology fixture was exercised. See
+> `gate_results/skip_summary.json` for the per-prerequisite skip state.
+
 ## What works now (v0.4.7a0)
 
 - Adaptive CLR (Claim-Level Reliability) with specialist/generalist routing
@@ -142,7 +149,7 @@ not stacked:
 4. ~~Embedding vector store~~ — DONE (local + AgentDB abstraction)
 5. ~~Logic verifier with Z3~~ — DONE
 6. ~~Docker sandbox without network~~ — DONE
-7. ~~Docker sandbox with enforced gateway~~ — DONE
+7. ~~Docker sandbox with enforced gateway~~ — DONE (validated by 10 hostile bypass tests in `tests/test_sandbox_bypass.py`; still experimental / not deployed at scale)
 8. ~~Redis federation~~ — DONE (experimental)
 9. ~~Web dashboard/PubSub~~ — DONE (experimental)
 10. RuvLLM backend — Tier 2

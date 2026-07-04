@@ -298,18 +298,22 @@ class FakeOrchestrator:
         return FakeResult()
 
 # Patch the module before rfsn_cli imports it.
+# The real implementation now lives under vibe_thinker/, so we mock both
+# the package submodule and the root wrapper alias.
 import types
-fake_mod = types.ModuleType("hybrid_orchestrator")
+fake_mod = types.ModuleType("vibe_thinker.hybrid_orchestrator")
 fake_mod.HybridReasoningOrchestrator = FakeOrchestrator
+sys.modules["vibe_thinker.hybrid_orchestrator"] = fake_mod
 sys.modules["hybrid_orchestrator"] = fake_mod
 
 # Also mock the other heavy imports.
 for mod_name in ["rfsn_job_queue", "federated_queue"]:
-    if mod_name not in sys.modules:
-        fake = types.ModuleType(mod_name)
-        fake.make_job_queue = lambda *a, **kw: None
-        fake.JobQueue = type("JobQueue", (), {})
-        sys.modules[mod_name] = fake
+    for full_name in [f"vibe_thinker.{mod_name}", mod_name]:
+        if full_name not in sys.modules:
+            fake = types.ModuleType(full_name)
+            fake.make_job_queue = lambda *a, **kw: None
+            fake.JobQueue = type("JobQueue", (), {})
+            sys.modules[full_name] = fake
 
 import rfsn_cli
 sys.argv = ["rfsn_cli.py", "run", "What is 2+2?"]
@@ -367,16 +371,18 @@ class FakeOrchestrator:
         return FakeResult()
 
 import types
-fake_mod = types.ModuleType("hybrid_orchestrator")
+fake_mod = types.ModuleType("vibe_thinker.hybrid_orchestrator")
 fake_mod.HybridReasoningOrchestrator = FakeOrchestrator
+sys.modules["vibe_thinker.hybrid_orchestrator"] = fake_mod
 sys.modules["hybrid_orchestrator"] = fake_mod
 
 for mod_name in ["rfsn_job_queue", "federated_queue"]:
-    if mod_name not in sys.modules:
-        fake = types.ModuleType(mod_name)
-        fake.make_job_queue = lambda *a, **kw: None
-        fake.JobQueue = type("JobQueue", (), {})
-        sys.modules[mod_name] = fake
+    for full_name in [f"vibe_thinker.{mod_name}", mod_name]:
+        if full_name not in sys.modules:
+            fake = types.ModuleType(full_name)
+            fake.make_job_queue = lambda *a, **kw: None
+            fake.JobQueue = type("JobQueue", (), {})
+            sys.modules[full_name] = fake
 
 import rfsn_cli
 sys.argv = ["rfsn_cli.py", "run", "--clr", "explain recursion"]

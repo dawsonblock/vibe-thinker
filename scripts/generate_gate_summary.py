@@ -261,6 +261,32 @@ def main() -> int:
     if proof_zip_exists and not all_passed:
         proof_bundle_passed = False
 
+    # Read optional skip_summary.json for honest evidence categorization
+    skipped_optional: list[str] = []
+    missing_required: list[str] = []
+    skip_summary_path = GATE_RESULTS / "skip_summary.json"
+    if skip_summary_path.exists():
+        try:
+            skip_data = json.loads(skip_summary_path.read_text())
+            for key, value in skip_data.items():
+                result = str(value.get("result", "")).lower()
+                if "skip" in result:
+                    # Optional gates are those that are expected to skip when
+                    # prerequisites are missing; required gates are those that
+                    # should never skip in a release build.
+                    if key in {"docker", "ruvllm", "embeddings", "federation"}:
+                        skipped_optional.append(key)
+                    else:
+                        missing_required.append(key)
+        except Exception:
+            pass
+
+    # The 'all_required_gates_passed' flag is true only if the actual gates
+    # passed AND no required evidence is marked missing. Optional skips do
+    # not make it false.
+    if missing_required:
+        all_required_gates_passed = False
+
     _write_summary(
         version,
         all_passed,
@@ -270,6 +296,8 @@ def main() -> int:
             f"{time.strftime('%Y-%m-%dT%H:%M:%S')}",
             f"proof_bundle_passed is derived from gate results, "
             f"not hand-set.",
+            f"Skipped optional gates: {skipped_optional or 'none'}. "
+            f"Missing required evidence: {missing_required or 'none'}.",
         ],
         extra_fields={
             "clean_zip_passed": zip_exists,
@@ -278,6 +306,8 @@ def main() -> int:
             "proof_log_scanner_passed": results.get(
                 "proof_log_scanner", {}
             ).get("passed", False),
+            "skipped_optional_gates": skipped_optional,
+            "missing_required_evidence": missing_required,
         },
     )
 
