@@ -155,7 +155,7 @@
         {
           "vehicle": "V1",
           "stops": "base -> P3 -> P0 -> base",
-          "workers": "W0, W6",
+          "workers": "W6, W0",
           "depart": "08:00",
           "return": "09:45",
           "travel_min": 40
@@ -434,7 +434,7 @@
         {
           "vehicle": "V1",
           "stops": "base -> P3 -> P0 -> base",
-          "workers": "W0, W6",
+          "workers": "W6, W0",
           "depart": "08:00",
           "return": "09:45",
           "travel_min": 40

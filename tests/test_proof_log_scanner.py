@@ -6,6 +6,7 @@ Checks for:
   2. Traceback (unhandled exception in proof output)
   3. Stale version strings (mismatch with pyproject.toml)
   4. "coroutine.*was never awaited" (the AgentDB async bug class)
+  5. ZIP build logs inconsistent with the actual dist/ archives
 
 This prevents shipping a proof bundle with stale evidence that
 contradicts the current source state.
@@ -14,6 +15,7 @@ contradicts the current source state.
 import os
 import re
 import sys
+import zipfile
 
 import pytest
 
@@ -196,3 +198,84 @@ class TestProofLogScanner:
             "fixing the failures:\n" +
             "\n".join(offenders)
         )
+
+    def test_zip_build_logs_match_actual_archives(self):
+        """Build logs must describe the actual ZIPs in dist/.
+
+        A stale build_release.txt or build_proof_bundle.txt that claims
+        different entry counts / sizes than the current archive is a proof
+        consistency violation.
+        """
+        dist_dir = os.path.join(ROOT, "dist")
+        if not os.path.isdir(dist_dir):
+            pytest.skip("no dist/ directory")
+
+        offenders = []
+        for log_name, expected_glob in [
+            ("build_release.txt", "vibe-thinker-v*.zip"),
+            ("build_proof_bundle.txt", "vibe-thinker-v*-proof-bundle.zip"),
+        ]:
+            log_path = os.path.join(GATE_RESULTS, log_name)
+            if not os.path.exists(log_path):
+                continue
+            log = self._parse_build_log(log_path)
+            matches = sorted(
+                p for p in os.listdir(dist_dir)
+                if p.startswith("vibe-thinker-v") and
+                p.endswith(".zip") and
+                ("-proof-bundle" in expected_glob) == ("-proof-bundle" in p)
+            )
+            if not matches:
+                offenders.append(f"{log_name}: no matching ZIP in dist/")
+                continue
+            zip_name = matches[-1]
+            zip_path = os.path.join(dist_dir, zip_name)
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                actual_entries = len(zf.namelist())
+            actual_size = os.path.getsize(zip_path)
+            if log.get("entries") is not None and log["entries"] != actual_entries:
+                offenders.append(
+                    f"{log_name}: entries mismatch "
+                    f"(log={log['entries']}, zip={actual_entries})"
+                )
+            if log.get("size_bytes") is not None and log["size_bytes"] != actual_size:
+                offenders.append(
+                    f"{log_name}: size mismatch "
+                    f"(log={log['size_bytes']}, zip={actual_size})"
+                )
+            if log.get("includes_gate_results"):
+                with zipfile.ZipFile(zip_path, "r") as zf:
+                    gr_in_zip = sum(
+                        1 for n in zf.namelist() if "/gate_results/" in n
+                    )
+                log_gr = log.get("gate_results_entries")
+                if log_gr is not None and log_gr != gr_in_zip:
+                    offenders.append(
+                        f"{log_name}: gate_results count mismatch "
+                        f"(log={log_gr}, zip={gr_in_zip})"
+                    )
+        assert not offenders, (
+            "gate_results build logs do not match the actual ZIP archives. "
+            "Regenerate the ZIPs and logs atomically:\n" +
+            "\n".join(offenders)
+        )
+
+    @staticmethod
+    def _parse_build_log(log_path):
+        data = {}
+        with open(log_path, errors="replace") as f:
+            for line in f:
+                if ":" in line:
+                    key, value = line.split(":", 1)
+                    key = key.strip()
+                    value = value.strip()
+                    if value.lower() == "true":
+                        data[key] = True
+                    elif value.lower() == "false":
+                        data[key] = False
+                    else:
+                        try:
+                            data[key] = int(value)
+                        except ValueError:
+                            data[key] = value
+        return data

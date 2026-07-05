@@ -95,6 +95,6 @@ python -m pytest \
   -q --no-header
 
 echo "[proof] === generate truthful summary ==="
-python scripts/generate_gate_summary.py --skip-slow
+python scripts/generate_gate_summary.py
 
 echo "[proof] === ALL PROOF-BUNDLE GATES PASSED ==="

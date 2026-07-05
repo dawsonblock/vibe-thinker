@@ -1,25 +1,20 @@
-"""vibe_thinker — package shim for the flat-root module layout.
+"""vibe_thinker — real package with root-level compatibility wrappers.
 
-This package provides importable aliases for the root-level modules,
-allowing both the legacy flat-root imports and the new package-style
-imports to work simultaneously:
+The canonical implementation now lives under ``vibe_thinker/``. Each
+root-level ``.py`` file is a thin compatibility wrapper that re-exports
+the package module, so both import styles continue to work:
 
-    # Legacy (still works — no files moved):
+    # Legacy (still works via root wrapper):
     from hybrid_orchestrator import HybridReasoningOrchestrator
 
-    # New package-style (also works):
+    # New package-style (preferred):
     from vibe_thinker import hybrid_orchestrator
     from vibe_thinker.hybrid_orchestrator import HybridReasoningOrchestrator
 
-This is a **shim**, not a full migration. No source files have been
-moved — the package uses PEP 367 / importlib re-exports to make the
-root modules accessible under the ``vibe_thinker`` namespace. This
-lets downstream code adopt the package import style incrementally
-without a breaking rename.
-
-A future PR can physically move the ``.py`` files into this directory
-and update internal imports; this shim makes that move non-breaking
-for external consumers.
+The root wrappers are intentionally small and import-only; the real
+source, tests, and documentation live inside the ``vibe_thinker``
+package. This preserves backward compatibility for flat-root imports
+while making the project a normal, installable Python package.
 """
 
 import importlib

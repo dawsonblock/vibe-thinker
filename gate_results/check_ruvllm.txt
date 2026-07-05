@@ -1,14 +1,14 @@
-[ruvllm] using active venv: /Users/dawsonblock/vibe-thinker/.venv-demo
-[ruvllm] Python: /Users/dawsonblock/vibe-thinker/.venv-demo/bin/python
-[ruvllm] sys.executable: /Users/dawsonblock/vibe-thinker/.venv-demo/bin/python
+[ruvllm] using active venv: /Users/dawsonblock/vibe-thinker/.venv
+[ruvllm] Python: /Users/dawsonblock/vibe-thinker/.venv/bin/python
+[ruvllm] sys.executable: /Users/dawsonblock/vibe-thinker/.venv/bin/python
 [ruvllm] cargo check...
    Compiling pyo3-build-config v0.22.6
-   Compiling pyo3-macros-backend v0.22.6
    Compiling pyo3-ffi v0.22.6
+   Compiling pyo3-macros-backend v0.22.6
    Compiling pyo3 v0.22.6
    Compiling pyo3-macros v0.22.6
     Checking ruvllm_py v0.2.0 (/Users/dawsonblock/vibe-thinker/ruvllm_py)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.41s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.78s
 [ruvllm] installing maturin...
 Collecting maturin
   Using cached maturin-1.14.1-py3-none-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl.metadata (16 kB)
@@ -16,16 +16,17 @@ Using cached maturin-1.14.1-py3-none-macosx_10_12_x86_64.macosx_11_0_arm64.macos
 Installing collected packages: maturin
 Successfully installed maturin-1.14.1
 [ruvllm] building with inference-metal (Apple Silicon)...
-🐍 Found CPython 3.12 at /Users/dawsonblock/vibe-thinker/.venv-demo/bin/python
+🐍 Found CPython 3.12 at /Users/dawsonblock/vibe-thinker/.venv/bin/python
 🔗 Found pyo3 bindings with abi3-py3.8 support
    Compiling pyo3-build-config v0.22.6
-   Compiling pyo3-ffi v0.22.6
+   Compiling lru v0.16.4
    Compiling pyo3-macros-backend v0.22.6
+   Compiling pyo3-ffi v0.22.6
    Compiling pyo3 v0.22.6
    Compiling pyo3-macros v0.22.6
    Compiling ruvllm_py v0.2.0 (/Users/dawsonblock/vibe-thinker/ruvllm_py)
-    Finished `release` profile [optimized] target(s) in 1m 19s
-📦 Built wheel for abi3 Python ≥ 3.8 to /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/.tmpSgi1RO/ruvllm_py-0.2.0-cp38-abi3-macosx_11_0_arm64.whl
+    Finished `release` profile [optimized] target(s) in 3m 54s
+📦 Built wheel for abi3 Python ≥ 3.8 to /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/.tmpyQGSEq/ruvllm_py-0.2.0-cp38-abi3-macosx_11_0_arm64.whl
 ✏️ Setting installed package as editable
 🛠 Installed ruvllm_py-0.2.0
 [ruvllm] import check...

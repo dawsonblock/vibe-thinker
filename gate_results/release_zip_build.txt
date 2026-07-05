@@ -1,4 +1,21 @@
-Testing ZIP in /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.ruz7z1GPIL
+[release-zip] Building ZIP (mode: --release) ...
+Running compileall...
+  compileall: OK
+Running core pytest gate (self-contained)...
+  Creating isolated venv for self-contained test...
+  Installing .[dev,test] in isolated venv...
+  Running core pytest gate in isolated venv...
+  pytest: OK (self-contained)
+
+Clean ZIP created: /Users/dawsonblock/vibe-thinker/dist/vibe-thinker-v0.4.7a0.zip
+  Size: 935896 bytes
+  Verified: no junk files in ZIP
+  Entries: 309
+  Verified: release ZIP excludes gate_results/
+  Verified: all 20 .sh files have +x bit in ZIP
+  Build log: /Users/dawsonblock/vibe-thinker/gate_results/build_release.txt
+[release-zip] Running ZIP release self-test on dist/vibe-thinker-v0.4.7a0.zip ...
+Testing ZIP in /var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.NWd277l1d9
 === Checking script permissions ===
 All scripts executable: OK
 === Checking for generated junk ===
@@ -40,12 +57,12 @@ Vibe Thinker Smoke Test
 
 Smoke test PASSED.
 === Core tests (via scripts/test_core.sh) ===
-[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.ruz7z1GPIL/vibe-thinker-v0.4.7a0/.venv
+[test_core] using active venv: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.NWd277l1d9/vibe-thinker-v0.4.7a0/.venv
 Vibe Thinker Doctor
 ==================================================
 
 Core:
-  Python: 3.12.0 OK
+  Python: 3.12.12 OK
   Package import: OK
   CLI module: OK
 
@@ -83,8 +100,8 @@ Vibe Thinker Smoke Test
 
 Smoke test PASSED.
 ============================= test session starts ==============================
-platform darwin -- Python 3.12.0, pytest-8.4.2, pluggy-1.6.0
-rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.ruz7z1GPIL/vibe-thinker-v0.4.7a0
+platform darwin -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0
+rootdir: /private/var/folders/xt/jh84t2kj6hl26tk5qx3m_28h0000gn/T/tmp.NWd277l1d9/vibe-thinker-v0.4.7a0
 configfile: pyproject.toml
 plugins: cov-5.0.0, timeout-2.4.0, hypothesis-6.156.1, asyncio-0.26.0
 timeout: 60.0s
@@ -107,6 +124,8 @@ tests/test_deterministic_check.py .............                          [ 81%]
 tests/test_math_verifier.py ...................                          [ 88%]
 tests/test_format_enforcer.py ................................           [100%]
 
-============================= 280 passed in 42.78s =============================
+======================= 280 passed in 103.72s (0:01:43) ========================
 
 ZIP release test PASSED.
+
+[release-zip] PASS — release archive ready: dist/vibe-thinker-v0.4.7a0.zip

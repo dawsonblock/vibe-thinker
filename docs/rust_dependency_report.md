@@ -15,6 +15,11 @@ features). The old probe directory `rust/probes/ruvllm_exo_probe/` and the
 in Python (`federation_server.py`) and `exo-federation` is not in the
 active dependency tree.
 
+**RuvLLM is experimental and opt-in.** The main Python wheel does not
+include `ruvllm_py`; users must build it explicitly with the Rust
+toolchain. It is not promoted to a production inference path while the
+active PyO3 advisories below remain unaddressed.
+
 ## Current dependency tree
 
 | Command | Result |
@@ -25,6 +30,11 @@ active dependency tree.
 | `cargo audit` | 2 vulnerabilities, 5 warnings |
 
 The `Cargo.lock` in `ruvllm_py/` is committed and kept up to date.
+
+`check_ruvllm.sh` validates that the crate builds, the extension imports,
+and the support flags are wired; it does **not** run `cargo audit`. The
+current audit findings are captured manually below and must be reviewed
+before any production enablement of RuvLLM.
 
 ## Security patches applied
 

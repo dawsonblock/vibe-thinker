@@ -24,7 +24,9 @@ import re
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 GATE_RESULTS = ROOT / "gate_results"
@@ -126,7 +128,96 @@ def _scan_proof_logs() -> tuple[bool, list[str]]:
                 offenders.append(f"{fname}: failed test evidence: {line}")
                 break  # one hit per file is enough
 
+    # Artifact self-consistency: build logs must match the actual ZIPs.
+    offenders.extend(_check_zip_consistency())
+
     return len(offenders) == 0, offenders
+
+
+def _check_zip_consistency() -> list[str]:
+    """Verify build logs match the actual ZIP artifacts in dist/.
+
+    Returns a list of offender messages. Empty list means the bundled
+    build logs are consistent with the current archives.
+    """
+    offenders: list[str] = []
+    dist_dir = ROOT / "dist"
+    if not dist_dir.is_dir():
+        return offenders
+
+    for log_name, expected_zip_glob in [
+        ("build_release.txt", "vibe-thinker-v*.zip"),
+        ("build_proof_bundle.txt", "vibe-thinker-v*-proof-bundle.zip"),
+    ]:
+        log_path = GATE_RESULTS / log_name
+        if not log_path.exists():
+            continue
+        log = _parse_build_log(log_path)
+        zips = sorted(dist_dir.glob(expected_zip_glob))
+        if not zips:
+            offenders.append(f"{log_name}: no matching ZIP in dist/")
+            continue
+        # Use the newest matching ZIP if multiple exist.
+        zip_path = zips[-1]
+        actual_entries, _ = _zip_stats(zip_path)
+        if log.get("entries") is not None and log["entries"] != actual_entries:
+            offenders.append(
+                f"{log_name}: entries mismatch "
+                f"(log={log['entries']}, zip={actual_entries}, "
+                f"zip={zip_path.name})"
+            )
+        if log.get("size_bytes") is not None:
+            actual_size = zip_path.stat().st_size
+            if log["size_bytes"] != actual_size:
+                offenders.append(
+                    f"{log_name}: size mismatch "
+                    f"(log={log['size_bytes']}, zip={actual_size}, "
+                    f"zip={zip_path.name})"
+                )
+        if log.get("includes_gate_results"):
+            gr_in_zip = sum(
+                1 for n in zipfile.ZipFile(zip_path).namelist()
+                if n.startswith(
+                    f"vibe-thinker-v{log.get('version', '')}/gate_results/"
+                ) or "/gate_results/" in n
+            )
+            log_gr = log.get("gate_results_entries")
+            if log_gr is not None and log_gr != gr_in_zip:
+                offenders.append(
+                    f"{log_name}: gate_results count mismatch "
+                    f"(log={log_gr}, zip={gr_in_zip})"
+                )
+    return offenders
+
+
+def _parse_build_log(log_path: Path) -> dict[str, Any]:
+    """Parse a build_release.txt / build_proof_bundle.txt log."""
+    data: dict[str, Any] = {}
+    try:
+        for line in log_path.read_text().splitlines():
+            if ":" in line:
+                key, value = line.split(":", 1)
+                key = key.strip()
+                value = value.strip()
+                if value.lower() == "true":
+                    data[key] = True
+                elif value.lower() == "false":
+                    data[key] = False
+                else:
+                    try:
+                        data[key] = int(value)
+                    except ValueError:
+                        data[key] = value
+    except Exception:
+        pass
+    return data
+
+
+def _zip_stats(zip_path: Path) -> tuple[int, int]:
+    """Return (entries, size_bytes) for a ZIP file."""
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        entries = len(zf.namelist())
+    return entries, zip_path.stat().st_size
 
 
 def main() -> int:
@@ -182,9 +273,15 @@ def main() -> int:
 
     if args.check_only:
         # Only scanner + compileall + ruff
-        _write_summary(version, all_passed, results, notes=[
-            "check-only mode: skipped doctor, smoke, pytest gates",
-        ])
+        _write_summary(
+            version,
+            all_passed,
+            results,
+            full_proof_run=False,
+            notes=[
+                "check-only mode: skipped doctor, smoke, pytest gates",
+            ],
+        )
         return 0 if all_passed else 1
 
     # 4. doctor
@@ -199,6 +296,7 @@ def main() -> int:
     )
     _record("smoke", passed, snippet.strip() if not passed else "")
 
+    skipped_gates: list[str] = []
     if not args.skip_slow:
         # 6. proof log scanner test
         passed, snippet = _run(
@@ -262,10 +360,29 @@ def main() -> int:
                 passed,
                 snippet.strip() if not passed else "",
             )
+    else:
+        skipped_gates = [
+            "test_proof_log_scanner",
+            "test_pyproject_pymodules",
+            "test_package_shim",
+            "test_prod_surface",
+            "test_version_drift",
+            "test_circuit_breaker",
+            "test_orchestrator_circuit_breaker",
+            "test_sandbox_memory_limit",
+            "test_queue_depth_limit",
+        ]
 
     # Determine final flags
     proof_bundle_passed = all_passed
     all_required_gates_passed = all_passed
+
+    # If any gate was skipped by --skip-slow, this is NOT a full proof run.
+    # alpha_ready / release_ready must be false because the slow pytest gates
+    # were not actually executed in this invocation.
+    full_proof_run = not skipped_gates
+    if not full_proof_run:
+        all_required_gates_passed = False
 
     # Check for existing ZIP artifacts
     dist = ROOT / "dist"
@@ -305,18 +422,27 @@ def main() -> int:
     if missing_required:
         all_required_gates_passed = False
 
+    notes = [
+        f"Generated by scripts/generate_gate_summary.py at "
+        f"{time.strftime('%Y-%m-%dT%H:%M:%S')}",
+        f"proof_bundle_passed is derived from gate results, "
+        f"not hand-set.",
+        f"Skipped optional gates: {skipped_optional or 'none'}. "
+        f"Missing required evidence: {missing_required or 'none'}.",
+    ]
+    if not full_proof_run:
+        notes.append(
+            f"Slow pytest gates were skipped in this invocation: "
+            f"{', '.join(skipped_gates)}. "
+            f"This is not a full proof run; alpha_ready/release_ready are false."
+        )
+
     _write_summary(
         version,
         all_passed,
         results,
-        notes=[
-            f"Generated by scripts/generate_gate_summary.py at "
-            f"{time.strftime('%Y-%m-%dT%H:%M:%S')}",
-            f"proof_bundle_passed is derived from gate results, "
-            f"not hand-set.",
-            f"Skipped optional gates: {skipped_optional or 'none'}. "
-            f"Missing required evidence: {missing_required or 'none'}.",
-        ],
+        full_proof_run=full_proof_run,
+        notes=notes,
         extra_fields={
             "clean_zip_passed": zip_exists,
             "proof_bundle_passed": proof_bundle_passed,
@@ -326,6 +452,7 @@ def main() -> int:
             ).get("passed", False),
             "skipped_optional_gates": skipped_optional,
             "missing_required_evidence": missing_required,
+            "skipped_gates": skipped_gates,
         },
     )
 
@@ -341,16 +468,23 @@ def _write_summary(
     version: str,
     all_passed: bool,
     results: dict[str, dict],
+    full_proof_run: bool = True,
     notes: list[str] | None = None,
     extra_fields: dict | None = None,
 ) -> None:
-    """Write summary.json."""
+    """Write summary.json.
+
+    If ``full_proof_run`` is False, alpha_ready and release_ready are set to
+    False even if all executed gates passed. This prevents a --skip-slow
+    summary from looking equivalent to a full proof run.
+    """
     summary: dict = {
         "version": version,
-        "alpha_ready": all_passed,
-        "release_ready": all_passed,
+        "alpha_ready": all_passed and full_proof_run,
+        "release_ready": all_passed and full_proof_run,
         "production_ready": False,
-        "all_required_gates_passed": all_passed,
+        "all_required_gates_passed": all_passed and full_proof_run,
+        "full_proof_run": full_proof_run,
         "gates": results,
         "skip_summary": "gate_results/skip_summary.json",
     }

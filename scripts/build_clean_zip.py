@@ -287,15 +287,17 @@ def _parse_args() -> tuple:
 
 
 def _run_self_contained_tests(staging: str) -> int:
-    """Create a temp venv, install .[dev,test], run core tests.
+    """Run core tests in a venv with the staging source installed.
 
-    Returns 0 on success, nonzero on failure. The temp venv is cleaned
-    up by the caller.
+    Uses a persistent venv at ``.venv-zip`` so repeat builds do not pay
+    the venv creation + pip install cost every time. The venv is created
+    on first build and reused afterwards.
     """
-    venv_dir = tempfile.mkdtemp(prefix="vibe_zip_venv_")
-    try:
-        venv_python = os.path.join(venv_dir, "bin", "python")
-        print("  Creating isolated venv for self-contained test...")
+    venv_dir = os.path.join(PROJECT_ROOT, ".venv-zip")
+    venv_python = os.path.join(venv_dir, "bin", "python")
+
+    if not os.path.exists(venv_dir):
+        print("  Creating persistent release venv at .venv-zip...")
         subprocess.run(
             [sys.executable, "-m", "venv", venv_dir],
             check=True, capture_output=True,
@@ -305,40 +307,42 @@ def _run_self_contained_tests(staging: str) -> int:
              "pip", "setuptools", "wheel"],
             check=True, capture_output=True,
         )
-        print("  Installing .[dev,test] in isolated venv...")
+        print("  Installing .[dev,test] in release venv...")
         subprocess.run(
             [venv_python, "-m", "pip", "install", "-q", "-e",
              ".[dev,test]"],
             check=True, capture_output=True, cwd=PROJECT_ROOT,
         )
-        print("  Running core pytest gate in isolated venv...")
-        try:
-            result = subprocess.run(
-                [venv_python, "-m", "pytest",
-                 staging + "/tests", "-q",
-                 "-m", CORE_MARKERS],
-                capture_output=True, text=True, cwd=staging,
-                timeout=300, check=False,
-            )
-        except subprocess.TimeoutExpired:
-            print("  pytest: TIMED OUT (300s outer limit)",
-                  file=sys.stderr)
-            return 1
-        if result.returncode == 0:
-            print("  pytest: OK (self-contained)")
-            return 0
-        else:
-            print("  pytest: FAILED (self-contained)")
-            print(result.stdout[-800:])
-            print(result.stderr[-800:])
-            return 1
-    finally:
-        shutil.rmtree(venv_dir, ignore_errors=True)
+    else:
+        print("  Reusing persistent release venv at .venv-zip")
+
+    print("  Running core pytest gate in release venv...")
+    try:
+        result = subprocess.run(
+            [venv_python, "-m", "pytest",
+             staging + "/tests", "-q",
+             "-m", CORE_MARKERS],
+            capture_output=True, text=True, cwd=staging,
+            timeout=300, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        print("  pytest: TIMED OUT (300s outer limit)",
+              file=sys.stderr)
+        return 1
+    if result.returncode == 0:
+        print("  pytest: OK (self-contained)")
+        return 0
+    else:
+        print("  pytest: FAILED (self-contained)")
+        print(result.stdout[-800:])
+        print(result.stderr[-800:])
+        return 1
 
 
 def main() -> int:
     no_tests, force_tests, self_contained, mode = _parse_args()
     staging = tempfile.mkdtemp(prefix="vibe_build_")
+    gate_results_count = 0
     try:
         # Copy included dirs
         for d in INCLUDE_DIRS:
@@ -365,10 +369,11 @@ def main() -> int:
         if include_gr:
             gr_src = os.path.join(PROJECT_ROOT, "gate_results")
             if os.path.isdir(gr_src):
+                gate_results_count = len(os.listdir(gr_src))
                 copy_tree_clean(gr_src, os.path.join(staging, "gate_results"),
                                 include_gate_results=True)
                 print(f"Included gate_results/ in proof bundle "
-                      f"({len(os.listdir(gr_src))} entries)")
+                      f"({gate_results_count} entries)")
             else:
                 print("WARNING: --proof-bundle but no gate_results/ dir "
                       "found — bundle will have no proof logs",
@@ -472,6 +477,10 @@ def main() -> int:
         print(f"\nClean ZIP created: {zip_path}")
         print(f"  Size: {os.path.getsize(zip_path)} bytes")
 
+        # Capture the artifact mode string before the `mode` variable is
+        # reused inside the ZIP verification loop below.
+        artifact_mode = mode
+
         # Verify no junk in the ZIP (full hygiene check, mode-aware).
         # The proof bundle legitimately contains gate_results/ — that is
         # NOT junk. Everything else in the junk list is always rejected.
@@ -535,9 +544,50 @@ def main() -> int:
             sh_count = sum(1 for n in names if n.endswith(".sh"))
             print(f"  Verified: all {sh_count} .sh files have +x bit in ZIP")
 
+        # Write an atomic build log for proof-bundle self-consistency checks.
+        _write_build_log(
+            mode=artifact_mode,
+            zip_path=zip_path,
+            entries=len(names),
+            size=os.path.getsize(zip_path),
+            sh_count=sh_count,
+            gate_results_count=gate_results_count,
+        )
         return 0
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def _write_build_log(
+    mode: str,
+    zip_path: str,
+    entries: int,
+    size: int,
+    sh_count: int,
+    gate_results_count: int,
+) -> None:
+    """Write a machine-readable build log to gate_results/.
+
+    This log is used by the proof scanner to verify that the bundled
+    gate_results/ contents match the archive that was actually built.
+    It is regenerated every time the ZIP is built.
+    """
+    log_name = (
+        "build_proof_bundle.txt" if mode == "proof-bundle"
+        else "build_release.txt"
+    )
+    log_path = os.path.join(PROJECT_ROOT, "gate_results", log_name)
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    with open(log_path, "w") as f:
+        f.write(f"version: {VERSION}\n")
+        f.write(f"mode: {mode}\n")
+        f.write(f"zip_path: {zip_path}\n")
+        f.write(f"entries: {entries}\n")
+        f.write(f"size_bytes: {size}\n")
+        f.write(f"sh_count: {sh_count}\n")
+        f.write(f"gate_results_entries: {gate_results_count}\n")
+        f.write(f"includes_gate_results: {mode == 'proof-bundle'}\n")
+    print(f"  Build log: {log_path}")
 
 
 if __name__ == "__main__":

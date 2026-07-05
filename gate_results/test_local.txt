@@ -51,7 +51,7 @@ timeout: 60.0s
 timeout method: thread
 timeout func_only: False
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collected 1690 items / 26 deselected / 1664 selected
+collected 1691 items / 26 deselected / 1665 selected
 
 tests/test_adaptive_compute.py ............................              [  1%]
 tests/test_agentdb_async.py .....                                        [  1%]
@@ -65,7 +65,7 @@ tests/test_clr_scoring.py .............................................. [ 11%]
 tests/test_code_verifier.py .....................                        [ 14%]
 tests/test_compose_config.py ....                                        [ 14%]
 tests/test_compute_limits.py .............                               [ 15%]
-tests/test_demo_logistics.py ........                                    [ 16%]
+tests/test_demo_logistics.py sssss.ss                                    [ 16%]
 tests/test_deterministic_check.py .............                          [ 16%]
 tests/test_e2e_scaffold.py .......                                       [ 17%]
 tests/test_envoy_sidecar.py .......................                      [ 18%]
@@ -82,8 +82,8 @@ tests/test_hardware_guardrail.py ............                            [ 32%]
 tests/test_job_queue.py .........................                        [ 33%]
 tests/test_math_solver.py .................                              [ 34%]
 tests/test_math_verifier.py ...................                          [ 35%]
-tests/test_migration.py ..................                               [ 37%]
-tests/test_mutation.py .................................                 [ 39%]
+tests/test_migration.py ..................                               [ 36%]
+tests/test_mutation.py .................................                 [ 38%]
 tests/test_network_allowlist.py ........................................ [ 41%]
 ............................                                             [ 43%]
 tests/test_network_integration.py ..............                         [ 43%]
@@ -92,7 +92,7 @@ tests/test_orchestrator_circuit_breaker.py ..                            [ 45%]
 tests/test_orchestrator_runtime_spine.py ..                              [ 45%]
 tests/test_package_shim.py ......................                        [ 46%]
 tests/test_prod_surface.py ................                              [ 47%]
-tests/test_proof_log_scanner.py .....                                    [ 47%]
+tests/test_proof_log_scanner.py ......                                   [ 47%]
 tests/test_pyproject_pymodules.py ......                                 [ 48%]
 tests/test_queue_depth_limit.py ...                                      [ 48%]
 tests/test_redis_federation.py ................................          [ 50%]
@@ -130,10 +130,10 @@ tests/test_vector_store.py .......................................sssss. [ 93%]
                                                                          [ 93%]
 tests/test_verifier_contract.py ..........                               [ 94%]
 tests/test_verifier_golden_set.py ...................................    [ 96%]
-tests/test_version_drift.py ....                                         [ 96%]
+tests/test_version_drift.py .s..                                         [ 96%]
 tests/test_warm_pool.py ..............                                   [ 97%]
 tests/test_web_federation.py ........                                    [ 98%]
 tests/test_web_pubsub.py .........                                       [ 98%]
 tests/test_web_security.py .....................                         [100%]
 
-========= 1653 passed, 11 skipped, 26 deselected in 215.81s (0:03:35) ==========
+========= 1646 passed, 19 skipped, 26 deselected in 301.93s (0:05:01) ==========
