@@ -86,3 +86,41 @@ Smoke test PASSED.
 ............................................                             [100%]
 332 passed in 74.68s (0:01:14)
 [proof] === generate truthful summary ===
+Generating gate summary for v0.4.7a0
+  [PASS] compileall
+  [PASS] ruff
+  [PASS] proof_log_scanner
+  [PASS] doctor
+  [PASS] smoke
+  [PASS] test_proof_log_scanner
+  [PASS] test_pyproject_pymodules
+  [PASS] test_package_shim
+  [PASS] test_prod_surface
+  [PASS] test_version_drift
+  [PASS] test_circuit_breaker
+  [PASS] test_orchestrator_circuit_breaker
+  [PASS] test_sandbox_memory_limit
+  [PASS] test_queue_depth_limit
+
+Written: /Users/dawsonblock/vibe-thinker/gate_results/summary.json
+
+ALL GATES PASSED — summary.json written
+[proof] === ALL PROOF-BUNDLE GATES PASSED ===
+[release-zip] Proof gate passed. Building proof bundle...
+Included gate_results/ in proof bundle (19 entries)
+Running compileall...
+  compileall: OK
+Running core pytest gate (self-contained)...
+  Reusing persistent release venv at .venv-zip
+  Running core pytest gate in release venv...
+  pytest: OK (self-contained)
+
+Clean ZIP created: /Users/dawsonblock/vibe-thinker/dist/vibe-thinker-v0.4.7a0-proof-bundle.zip
+  Size: 975185 bytes
+  Verified: no junk files in ZIP
+  Entries: 329
+  Verified: proof bundle contains gate_results/
+  Verified: all 20 .sh files have +x bit in ZIP
+  Build log: /Users/dawsonblock/vibe-thinker/gate_results/build_proof_bundle.txt
+[release-zip] --skip-test or --proof-bundle; NOT running ZIP self-test.
+[release-zip] Archive left at dist/vibe-thinker-v0.4.7a0-proof-bundle.zip
