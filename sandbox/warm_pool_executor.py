@@ -32,17 +32,28 @@ from typing import Any, Dict, List, Optional
 
 from sandbox.base import ExecutionResult, SandboxExecutor
 
-# Seccomp profile path — shared with DockerSandboxExecutor.
+# Seccomp profile paths — shared with DockerSandboxExecutor.
 _SECCOMP_PROFILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "sandbox", "python-sandbox-seccomp.json",
 )
+_SECCOMP_PROFILE_STRICT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "sandbox", "python-sandbox-seccomp-strict.json",
+)
 
 
 def _seccomp_arg() -> list:
-    """Return the --security-opt seccomp=... arg, or [] if profile is absent."""
-    if os.path.isfile(_SECCOMP_PROFILE):
-        return ["--security-opt", f"seccomp={_SECCOMP_PROFILE}"]
+    """Return the --security-opt seccomp=... arg, or [] if profile is absent.
+
+    Mirrors DockerSandboxExecutor: opt-in strict mode via
+    ``RFSN_SECCOMP_PROFILE=strict``. Falls back to Docker's default if the
+    selected profile file is missing.
+    """
+    profile_env = os.environ.get("RFSN_SECCOMP_PROFILE", "").lower()
+    profile_path = _SECCOMP_PROFILE_STRICT if profile_env == "strict" else _SECCOMP_PROFILE
+    if os.path.isfile(profile_path):
+        return ["--security-opt", f"seccomp={profile_path}"]
     return []
 
 

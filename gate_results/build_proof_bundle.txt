@@ -1,8 +1,0 @@
-version: 0.4.7a0
-mode: proof-bundle
-zip_path: /Users/dawsonblock/vibe-thinker/dist/vibe-thinker-v0.4.7a0-proof-bundle.zip
-entries: 328
-size_bytes: 973075
-sh_count: 20
-gate_results_entries: 18
-includes_gate_results: True

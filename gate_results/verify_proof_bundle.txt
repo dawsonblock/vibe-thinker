@@ -1,0 +1,106 @@
+[proof] using active venv: /Users/dawsonblock/vibe-thinker/.venv
+[proof] === compileall ===
+[proof] === ruff check ===
+All checks passed!
+[proof] === doctor ===
+Vibe Thinker Doctor
+==================================================
+
+Core:
+  Python: 3.12.12 OK
+  Package import: OK
+  CLI module: OK
+
+Optional:
+  z3-solver: present
+  sentence-transformers: present
+  faiss-cpu: present
+  fakeredis: present
+  redis: present
+  docker: present
+  fastapi: present
+  cryptography: present
+  wasmtime: present
+  numpy: present
+  scikit-learn: present
+  ruvllm: disabled
+
+Sandbox:
+  mode: disabled OK
+  network: auto OK
+
+Verdict:
+  core local profile is runnable
+[proof] === smoke ===
+Vibe Thinker Smoke Test
+==================================================
+[1/6] Import orchestrator: OK
+[2/6] Math verifier (2+2=4): OK
+[3/6] Schema verifier: OK
+[4/6] Audit log write/read: OK
+[5/6] Local cache write/read: OK
+[Orchestrator] SONA trajectory recorder initialized (ruvllm_py binding)
+
+[Orchestrator] Route: SPECIALIST (conf=0.800)
+[CLR] Selected verifier: math_verifier (task_type=math), no derivable context
+[6/6] Orchestrator spine: OK (orchestrator.run() -> _run_clr_with_cache -> reasoner.run OK)
+
+Smoke test PASSED.
+[proof] === version-drift check ===
+....                                                                     [100%]
+4 passed in 0.15s
+[proof] === pyproject py-modules check ===
+......                                                                   [100%]
+6 passed in 0.04s
+[proof] === proof log scanner ===
+......                                                                   [100%]
+6 passed in 0.06s
+[proof] === package shim ===
+......................                                                   [100%]
+22 passed in 12.71s
+[proof] === prod surface (real /ask) ===
+................                                                         [100%]
+16 passed in 43.71s
+[proof] === wheel install ===
+.                                                                        [100%]
+1 passed in 17.50s
+[proof] === timestamp authority ===
+................                                                         [100%]
+16 passed in 9.40s
+[proof] === chain verifier ===
+.........................                                                [100%]
+25 passed in 9.10s
+[proof] === feature flags ===
+..................                                                       [100%]
+18 passed in 6.60s
+[proof] === seccomp profiles ===
+...........................................                              [100%]
+43 passed in 0.13s
+[proof] === critical-path tests ===
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 86%]
+............................................                             [100%]
+332 passed in 94.25s (0:01:34)
+[proof] === generate truthful summary ===
+Generating gate summary for v0.4.7a0
+  [PASS] compileall
+  [PASS] ruff
+  [PASS] proof_log_scanner
+  [PASS] doctor
+  [PASS] smoke
+  [PASS] test_proof_log_scanner
+  [PASS] test_pyproject_pymodules
+  [PASS] test_package_shim
+  [PASS] test_prod_surface
+  [PASS] test_version_drift
+  [PASS] test_circuit_breaker
+  [PASS] test_orchestrator_circuit_breaker
+  [PASS] test_sandbox_memory_limit
+  [PASS] test_queue_depth_limit
+
+Written: /Users/dawsonblock/vibe-thinker/gate_results/summary.json
+
+ALL GATES PASSED — summary.json written
+[proof] === ALL PROOF-BUNDLE GATES PASSED ===

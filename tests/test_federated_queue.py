@@ -472,6 +472,37 @@ class TestFederationEncryption:
         with pytest.raises(ValueError, match="no federation_secret"):
             queue._decrypt_payload(payload)
 
+    def test_secret_without_cryptography_fails_closed(self):
+        """A configured secret without cryptography installed must fail closed."""
+        # Simulate cryptography being unavailable by blocking the import
+        # inside the FederatedJobQueue initializer. The runtime ImportError
+        # must raise RuntimeError so the queue never sends plaintext.
+        import builtins
+        import importlib
+        from federated_queue import FederatedJobQueue
+
+        real_import = builtins.__import__
+
+        def _block_cryptography(name, *args, **kwargs):
+            if name == "cryptography" or name.startswith("cryptography."):
+                raise ImportError("No module named 'cryptography'")
+            return real_import(name, *args, **kwargs)
+
+        builtins.__import__ = _block_cryptography
+        try:
+            # Force re-import of the federated_queue module so the import
+            # block is exercised during __init__.
+            importlib.reload(importlib.import_module("federated_queue"))
+            with pytest.raises(RuntimeError, match="cryptography"):
+                FederatedJobQueue(
+                    orchestrator=None,
+                    federation_url="",
+                    federation_secret="shared_secret",
+                )
+        finally:
+            builtins.__import__ = real_import
+            importlib.reload(importlib.import_module("federated_queue"))
+
     def test_encrypted_payload_is_not_plaintext(self):
         """The encrypted payload does not contain the original text."""
         pytest.importorskip("cryptography", reason="requires cryptography for Fernet encryption")

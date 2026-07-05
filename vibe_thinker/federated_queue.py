@@ -298,9 +298,15 @@ class FederatedJobQueue:
                 self._fernet = Fernet(key)
                 print("[FederatedQueue] Federation encryption enabled")
             except ImportError:
-                print("[FederatedQueue] Warning: encryption configured "
-                      "but cryptography package not installed — payloads "
-                      "will be sent unencrypted")
+                # Fail closed: if the operator configured a shared secret,
+                # we must not silently transmit plaintext over the network.
+                raise RuntimeError(
+                    "Federation encryption configured (federation_secret) "
+                    "but the 'cryptography' package is not installed. "
+                    "Install it with 'pip install cryptography' or remove "
+                    "the federation_secret to run in plaintext (not "
+                    "recommended for multi-node swarms)."
+                ) from None
 
         # Local fallback queue — always present. When the federation is
         # down, all jobs run here. When it's up, this node's spare

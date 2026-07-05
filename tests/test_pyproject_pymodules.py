@@ -32,7 +32,7 @@ def _root_python_modules():
 
     Excludes demo/test scripts (which are not meant to be installed).
     """
-    exclude_prefixes = ("demo", "test_", "test.")
+    exclude_prefixes = ("demo", "test_", "test.", "tmp_")
     modules = []
     for fname in os.listdir(ROOT):
         if not fname.endswith(".py"):

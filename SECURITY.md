@@ -41,7 +41,7 @@ explicitly allowed — local subprocesses (`LocalSubprocessExecutor`).
   `sethostname`/`setdomainname`, `lookup_dcookie`,
   `process_vm_readv`/`process_vm_writev`, `kcmp`, `kexec_file_load`.
   The standard profile remains the default to avoid breaking legitimate
-  operations that need these syscalls.
+  operations that need these syscalls. Applied to cold sandbox runs, the
   warm pool, the gateway container, and the compose `sni-proxy` service.
 - Timeout enforcement (default 5s, configurable).
 - `LocalSubprocessExecutor` requires explicit `allow_unsafe=True`.
@@ -65,10 +65,14 @@ explicitly allowed — local subprocesses (`LocalSubprocessExecutor`).
 **Known gaps:**
 - No syscall audit/logging (seccomp is enforcement-only, no `SCMP_ACT_LOG`
   mode in production).
-- No cgroup memory limit on the container (relies on Docker defaults).
 - Docker socket is mounted in the orchestrator container (required for
   sandbox spawning) — a container breakout could reach the host Docker
   daemon.
+- `LocalSubprocessExecutor` / static-analysis fallback is gated behind
+  `--allow-static-fallback` and is **off by default**. It is explicitly
+  documented as NOT a security boundary and on the deprecation path. Do not
+  rely on AST checks for code isolation; the Docker sandbox is the only
+  supported execution boundary.
 
 ### 2. SNI proxy egress filtering (HIGH)
 
@@ -232,6 +236,10 @@ report results back.
 - Sybil-resistant reputation store (EMA scoring, floor=0.3, below-floor
   gossip is downweighted to 0, below-floor workers are blocked from
   claiming jobs via HTTP 403).
+- Zero-trust payload encryption: when `federation_secret` is configured,
+  job payloads are encrypted with Fernet (AES-128-CBC + HMAC-SHA256)
+  before Redis/HTTP transmission. Both client and server fail closed if
+  the `cryptography` package is missing while a secret is configured.
 - Zombie claim detection — heartbeat-based reaper re-queues stale claims
   (default 300s timeout).
 - State-transition guard — prevents overwriting completed jobs.

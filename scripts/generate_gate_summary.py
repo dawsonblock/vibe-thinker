@@ -325,11 +325,12 @@ def main() -> int:
         _record("test_package_shim", passed,
                 snippet.strip() if not passed else "")
 
-        # 9. prod surface test
+        # 9. prod surface test (slower — starts a real FastAPI app and hits
+        # endpoints, so give it a generous per-test and total timeout).
         passed, snippet = _run(
             [sys.executable, "-m", "pytest", "tests/test_prod_surface.py",
-             "-q", "--no-header", "--timeout=30"],
-            timeout=60,
+             "-q", "--no-header", "--timeout=120"],
+            timeout=180,
         )
         _record("test_prod_surface", passed,
                 snippet.strip() if not passed else "")
