@@ -175,3 +175,38 @@ requires_torch = pytest.mark.skipif(
     not has_module("torch"),
     reason="requires torch (pip install torch)",
 )
+
+
+# ----------------------------------------------------------------------- #
+# Hypothesis profiles (Phase 4 — property-based fuzzing)
+# ----------------------------------------------------------------------- #
+# Three profiles for different thoroughness/speed tradeoffs:
+#   default: ~200 examples (fast, for local iteration)
+#   ci:      10k examples (thorough, for CI / nightly runs)
+#   dev:     50 examples  (very fast, for quick smoke during dev)
+#
+# Select via:
+#   pytest --hypothesis-profile=ci
+#   HYPOTHESIS_PROFILE=ci pytest
+#   HYPOTHESIS_PROFILE=dev pytest
+#
+# The roadmap demands: "Bump Hypothesis max_examples to 10k for verifier
+# suites; add --hypothesis-profile=ci."
+try:
+    from hypothesis import settings as _hypothesis_settings
+
+    _hypothesis_settings.register_profile("dev", max_examples=50, deadline=2000)
+    _hypothesis_settings.register_profile("default", max_examples=200, deadline=5000)
+    _hypothesis_settings.register_profile(
+        "ci",
+        max_examples=10_000,
+        deadline=10_000,
+        # CI runs may be slow on first Z3 import; suppress the too_slow
+        # health check for verifier tests that do SMT solving.
+        suppress_health_check=[
+            __import__("hypothesis").HealthCheck.too_slow,
+        ],
+    )
+except ImportError:
+    # Hypothesis not installed — profiles are a no-op.
+    pass

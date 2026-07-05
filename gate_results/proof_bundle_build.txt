@@ -1,0 +1,126 @@
+[release-zip] Building ZIP (mode: --proof-bundle) ...
+[release-zip] Running proof-bundle verification gate...
+[proof] using active venv: /Users/dawsonblock/vibe-thinker/.venv
+[proof] === compileall ===
+[proof] === ruff check ===
+All checks passed!
+[proof] === doctor ===
+Vibe Thinker Doctor
+==================================================
+
+Core:
+  Python: 3.12.12 OK
+  Package import: OK
+  CLI module: OK
+
+Optional:
+  z3-solver: present
+  sentence-transformers: present
+  faiss-cpu: present
+  fakeredis: present
+  redis: present
+  docker: present
+  fastapi: present
+  cryptography: present
+  wasmtime: present
+  numpy: present
+  scikit-learn: present
+  ruvllm: disabled
+
+Sandbox:
+  mode: disabled OK
+  network: auto OK
+
+Verdict:
+  core local profile is runnable
+[proof] === smoke ===
+Vibe Thinker Smoke Test
+==================================================
+[1/6] Import orchestrator: OK
+[2/6] Math verifier (2+2=4): OK
+[3/6] Schema verifier: OK
+[4/6] Audit log write/read: OK
+[5/6] Local cache write/read: OK
+[Orchestrator] SONA trajectory recorder initialized (ruvllm_py binding)
+
+[Orchestrator] Route: SPECIALIST (conf=0.800)
+[CLR] Selected verifier: math_verifier (task_type=math), no derivable context
+[6/6] Orchestrator spine: OK (orchestrator.run() -> _run_clr_with_cache -> reasoner.run OK)
+
+Smoke test PASSED.
+[proof] === version-drift check ===
+....                                                                     [100%]
+4 passed in 0.16s
+[proof] === pyproject py-modules check ===
+......                                                                   [100%]
+6 passed in 0.04s
+[proof] === proof log scanner ===
+......                                                                   [100%]
+6 passed in 0.05s
+[proof] === package shim ===
+......................                                                   [100%]
+22 passed in 6.50s
+[proof] === prod surface (real /ask) ===
+................                                                         [100%]
+16 passed in 40.48s
+[proof] === wheel install ===
+.                                                                        [100%]
+1 passed in 25.10s
+[proof] === timestamp authority ===
+................                                                         [100%]
+16 passed in 9.73s
+[proof] === chain verifier ===
+.........................                                                [100%]
+25 passed in 7.74s
+[proof] === feature flags ===
+..................                                                       [100%]
+18 passed in 7.62s
+[proof] === seccomp profiles ===
+...........................................                              [100%]
+43 passed in 0.15s
+[proof] === critical-path tests ===
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 86%]
+............................................                             [100%]
+332 passed in 74.68s (0:01:14)
+[proof] === generate truthful summary ===
+Generating gate summary for v0.4.7a0
+  [PASS] compileall
+  [PASS] ruff
+  [PASS] proof_log_scanner
+  [PASS] doctor
+  [PASS] smoke
+  [PASS] test_proof_log_scanner
+  [PASS] test_pyproject_pymodules
+  [PASS] test_package_shim
+  [PASS] test_prod_surface
+  [PASS] test_version_drift
+  [PASS] test_circuit_breaker
+  [PASS] test_orchestrator_circuit_breaker
+  [PASS] test_sandbox_memory_limit
+  [PASS] test_queue_depth_limit
+
+Written: /Users/dawsonblock/vibe-thinker/gate_results/summary.json
+
+ALL GATES PASSED — summary.json written
+[proof] === ALL PROOF-BUNDLE GATES PASSED ===
+[release-zip] Proof gate passed. Building proof bundle...
+Included gate_results/ in proof bundle (19 entries)
+Running compileall...
+  compileall: OK
+Running core pytest gate (self-contained)...
+  Reusing persistent release venv at .venv-zip
+  Running core pytest gate in release venv...
+  pytest: OK (self-contained)
+
+Clean ZIP created: /Users/dawsonblock/vibe-thinker/dist/vibe-thinker-v0.4.7a0-proof-bundle.zip
+  Size: 975185 bytes
+  Verified: no junk files in ZIP
+  Entries: 329
+  Verified: proof bundle contains gate_results/
+  Verified: all 20 .sh files have +x bit in ZIP
+  Build log: /Users/dawsonblock/vibe-thinker/gate_results/build_proof_bundle.txt
+[release-zip] --skip-test or --proof-bundle; NOT running ZIP self-test.
+[release-zip] Archive left at dist/vibe-thinker-v0.4.7a0-proof-bundle.zip

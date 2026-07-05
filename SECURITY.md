@@ -28,17 +28,51 @@ explicitly allowed — local subprocesses (`LocalSubprocessExecutor`).
   the kernel syscall surface to only what CPython 3.12 needs (I/O, memory,
   threads, signals, sockets). Blocks `ptrace`, `mount`, `reboot`, `kexec`,
   `perf_event_open`, `bpf`, etc. Applied to all sandbox containers, the
+  compose `sni-proxy` service, and the Envoy sidecar. Fail-open: if the
+  profile file is missing, falls back to Docker's default seccomp.
+- **Strict seccomp profile** (`sandbox/python-sandbox-seccomp-strict.json`,
+  opt-in via `RFSN_SECCOMP_PROFILE=strict`): Chrome-default-level syscall
+  filtering. Removes additional dangerous syscalls that the standard
+  profile allows but pure Python code execution doesn't need: `unshare`,
+  `setns`, `pivot_root`, `swapon`/`swapoff`, `iopl`/`ioperm`,
+  `create_module`/`init_module`/`finit_module`/`delete_module`, `acct`,
+  `syslog`, `settimeofday`/`stime`, `personality`, `uselib`,
+  `name_to_handle_at`/`open_by_handle_at`, `clock_settime`,
+  `sethostname`/`setdomainname`, `lookup_dcookie`,
+  `process_vm_readv`/`process_vm_writev`, `kcmp`, `kexec_file_load`.
+  The standard profile remains the default to avoid breaking legitimate
+  operations that need these syscalls. Applied to cold sandbox runs, the
   warm pool, the gateway container, and the compose `sni-proxy` service.
 - Timeout enforcement (default 5s, configurable).
 - `LocalSubprocessExecutor` requires explicit `allow_unsafe=True`.
+- `SandboxUnavailableError`: when no sandbox executor is available,
+  `CodeVerifier.verify()` hard-fails instead of silently returning
+  `verified=False`. The orchestrator catches this and falls back to
+  unverified generation (never to host execution).
+- **Sandbox bypass tests** (`tests/test_sandbox_bypass.py`): 10 hostile
+  network bypass attempts are tested against ENFORCED_GATEWAY mode —
+  raw socket to public IP, cloud metadata (169.254.169.254), private LAN,
+  DNS exfiltration, HTTPS ignoring proxy env vars, CONNECT target
+  mismatch, SNI mismatch, IPv6 egress, host-mounted path access, and
+  background process persistence. All must be blocked. Run with:
+  `python3 -m pytest tests/test_sandbox_bypass.py -q` (requires Docker +
+  `vibe-thinker-sandbox:latest` image).
+- **Sandbox violation tests** (`tests/test_sandbox_violation.py`):
+  destructive operations (`rm -rf /`, `shutil.rmtree('/')`, writes to
+  `/etc/passwd` and `/evil`) are proven blocked by the read-only
+  filesystem + non-root user + dropped capabilities.
 
 **Known gaps:**
 - No syscall audit/logging (seccomp is enforcement-only, no `SCMP_ACT_LOG`
   mode in production).
-- No cgroup memory limit on the container (relies on Docker defaults).
 - Docker socket is mounted in the orchestrator container (required for
   sandbox spawning) — a container breakout could reach the host Docker
   daemon.
+- `LocalSubprocessExecutor` / static-analysis fallback is gated behind
+  `--allow-static-fallback` and is **off by default**. It is explicitly
+  documented as NOT a security boundary and on the deprecation path. Do not
+  rely on AST checks for code isolation; the Docker sandbox is the only
+  supported execution boundary.
 
 ### 2. SNI proxy egress filtering (HIGH)
 
@@ -144,14 +178,20 @@ and Rust dependencies (pyo3, candle).
   `web/` at `-ll -ii` severity.
 - `trivy` runs in CI — container image scan (HIGH/CRITICAL) + filesystem
   scan.
+- `pip-audit` runs in CI (`gate-matrix.yml`) — scans Python dependencies
+  declared in `pyproject.toml` for known vulnerabilities. Results are
+  informational; advisories may still exist in transitive deps or in the
+  un-pinned version ranges used locally.
 - Ruff linting (B, C4, W rules) in CI.
 - Hypothesis-based fuzz testing for parsers (`tests/test_fuzz_parsers.py`).
 
 **Known gaps:**
-- No `pip-audit` for Python dependency vulnerabilities.
-- No Python lockfile (version ranges in `pyproject.toml`, not exact pins).
+- No Python lockfile (version ranges in `pyproject.toml`, not exact pins),
+  so reproducible builds and deterministic vulnerability reports are not
+  guaranteed.
 - No SBOM (Software Bill of Materials) generation.
 - No deterministic build attestation.
+- `pip-audit` is CI-only; local installs may differ from CI resolution.
 
 ### 6. Audit log integrity (LOW)
 
@@ -196,6 +236,10 @@ report results back.
 - Sybil-resistant reputation store (EMA scoring, floor=0.3, below-floor
   gossip is downweighted to 0, below-floor workers are blocked from
   claiming jobs via HTTP 403).
+- Zero-trust payload encryption: when `federation_secret` is configured,
+  job payloads are encrypted with Fernet (AES-128-CBC + HMAC-SHA256)
+  before Redis/HTTP transmission. Both client and server fail closed if
+  the `cryptography` package is missing while a secret is configured.
 - Zombie claim detection — heartbeat-based reaper re-queues stale claims
   (default 300s timeout).
 - State-transition guard — prevents overwriting completed jobs.
@@ -216,15 +260,16 @@ report results back.
 - **cargo-audit** — Rust dependency vulnerability scanning (CI)
 - **Bandit** — Python security linter (CI, `gate-matrix.yml`)
 - **Trivy** — container image + filesystem vulnerability scanning (CI)
-- **pip-audit** — Python dependency vulnerability scanning (CI gate matrix)
+- **pip-audit** — Python dependency vulnerability scanning (CI, `gate-matrix.yml`)
 - **Hypothesis** — property-based fuzz testing for parsers
   (`tests/test_fuzz_parsers.py`, `make test-fuzz`)
 - **pytest-timeout** — test timeout enforcement (60s default)
 - **Mutation testing** — vacuous test detection
 
 ### Planned
-- **pip-audit** — Python dependency vulnerability scanning
 - **SBOM generation** — Software Bill of Materials for release artifacts
+- **Reproducible Python lockfile** — exact dependency pins for deterministic
+  vulnerability scanning and installs
 
 ## Reporting vulnerabilities
 
@@ -240,9 +285,10 @@ defaults to API-key auth at the CLI layer. Federation uses mTLS with
 Sybil-resistant reputation. CI runs bandit, trivy, cargo-audit, and
 Hypothesis fuzz tests.
 
-Remaining gaps are specific: no pip-audit, no Python lockfile, no SBOM,
-reputation is in-memory, mTLS is optional in dev mode, and the SNI proxy
-cannot fully prevent SNI spoofing without TLS interception.
+Remaining gaps are specific: no Python lockfile, no SBOM, reputation is
+in-memory, mTLS is optional in dev mode, and the SNI proxy cannot fully
+prevent SNI spoofing without TLS interception. `pip-audit` runs in CI but
+covers only the resolved CI environment, not arbitrary local installs.
 
 **Do not deploy this software in production or expose it to untrusted
 users without a full security review.**

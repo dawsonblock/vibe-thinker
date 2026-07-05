@@ -15,6 +15,12 @@ Docker gates are required before trusting sandbox isolation.
 **Not production-safe.** This is alpha software. See `docs/roadmap.md`
 for the stabilization plan and frozen feature scope.
 
+**Evidence files:** `gate_results/summary.json` lists the required gates
+that passed; `gate_results/skip_summary.json` documents which optional
+prerequisites were missing in the last run (e.g., Docker, Redis, Rust).
+Optional skips do not block the alpha label; missing required evidence
+does.
+
 ## Capstone demo: `demo_logistics.py`
 
 A complex verifier-pipeline demo for local alpha. It solves a
@@ -191,6 +197,51 @@ SNI egress proxy) so you can run the orchestrator with a single
 
 Validate the compose stack with `./scripts/test_compose.sh`.
 
+## Minimal production deployment
+
+For a single-node deployment that doesn't need federation, sandbox egress
+filtering, or AgentDB, use the minimal production overlay:
+
+```bash
+# Point at your LLM endpoints
+export VIBE_THINKER_URL=http://your-llm-server:8080
+export GENERALIST_URL=http://your-generalist:8081
+
+# Start the API on http://localhost:8000
+docker compose -f docker-compose.prod.yml up
+```
+
+Endpoints:
+- `POST /ask` — synchronous one-shot query (returns answer directly)
+- `POST /api/query` — async query (returns job_id, result via WebSocket)
+- `GET /api/health` — health check (used by Docker healthcheck)
+- `GET /api/status` — operator state (circuit breakers, memory limits, job counts)
+- `GET /` — web UI
+
+### Production kill-switches
+
+Fail-closed controls are built in so a degraded backend or runaway job
+cannot take down the service:
+
+- **Circuit breakers** — model backend calls (generalist, specialist,
+  code-specialist) open after repeated transport failures and fail
+  fast until a recovery probe succeeds. State is visible on `/api/status`
+  and in `python rfsn_cli.py metrics`.
+- **Sandbox memory limits** — every sandbox container gets a hard memory
+  cap (default 512 MB, configurable via `--sandbox-memory-limit`; capped
+  to 512 MB regardless). Per-task limits are also capped at this value.
+- **Queue depth limit** — the job queue accepts `--max-depth`; submissions
+  beyond the limit raise `QueueDepthExceeded` so the operator can shed
+  load.
+- **Per-query compute budgets** — `_suggest_compute_limits` bounds sandbox
+  memory/timeout by task type and keyword density; the orchestrator
+  enforces the global cap.
+
+This overlay runs just the API container with SQLite-backed storage.
+No Redis, no AgentDB, no SNI proxy. For the full-featured stack, use
+`docker-compose.yml` with a profile (`--profile cpu`, `--profile gpu`,
+or `--profile ruvllm`).
+
 ## Sandbox network status
 
 The default safe mode is `DISABLED`, which runs candidate code with
@@ -215,17 +266,19 @@ proxy variables. The mode is never silently promoted to enforcement from
 an allow-list.
 
 `ENFORCED_GATEWAY` is the **only** mode designed to be egress
-enforcement. The executor automatically starts a gateway container
-running the SNI egress proxy, connected to both the default bridge (for
-internet access) and the `--internal` network (for sandbox access). The
-sandbox routes traffic through the gateway via `HTTP_PROXY`/`HTTPS_PROXY`
-env vars. Docker network isolation is tested: `--network none` and
-`--internal` networks block connections to the internet, cloud metadata,
-and host LAN. The allowlisted gateway/proxy egress path is validated:
-allowlisted domains are reachable through the proxy, non-allowlisted
-domains are blocked (403), and raw socket egress (bypassing the proxy)
-is blocked by the `--internal` network. It fail-closes to `--network none`
-if the gateway network or container cannot be created, and requires Docker.
+enforcement, and it is validated by the 10 hostile bypass tests in
+`tests/test_sandbox_bypass.py` (marked `requires_docker_gateway`). The
+executor automatically starts a gateway container running the SNI egress
+proxy, connected to both the default bridge (for internet access) and the
+`--internal` network (for sandbox access). The sandbox routes traffic
+through the gateway via `HTTP_PROXY`/`HTTPS_PROXY` env vars. Docker network
+isolation is tested: `--network none` and `--internal` networks block
+connections to the internet, cloud metadata, and host LAN. The allowlisted
+gateway/proxy egress path is validated: allowlisted domains are reachable
+through the proxy, non-allowlisted domains are blocked (403), and raw
+socket egress (bypassing the proxy) is blocked by the `--internal` network.
+It fail-closes to `--network none` if the gateway network or container
+cannot be created, and requires Docker.
 
 Do not run hostile code with network access enabled.
 

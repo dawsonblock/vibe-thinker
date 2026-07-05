@@ -1,0 +1,64 @@
+{
+  "docker": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/test_docker.txt",
+    "note": "25 sandbox/gateway tests passed: 10 hostile bypass tests (test_sandbox_bypass.py) + 13 network enforcement tests (test_sandbox_network_enforcement.py) + 2 sandbox violation tests (test_sandbox_violation.py)"
+  },
+  "rust": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/check_ruvllm.txt",
+    "note": "cargo + maturin build, import, and inference support passed"
+  },
+  "embeddings": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/test_embeddings.txt",
+    "note": "95 passed, 5 skipped"
+  },
+  "federation": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/test_federation.txt",
+    "note": "145 federation/web tests passed"
+  },
+  "wasmtime": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/wasmtime.txt",
+    "note": "wasmtime fuel + static fallback + seccomp + 10 hostile bypass tests: 86 passed"
+  },
+  "wheel": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/build_release.txt + dist/vibe-thinker-v0.4.7a0.zip",
+    "note": "release ZIP self-test passed"
+  },
+  "nli": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "note": "transformers + torch available; encoder NLI tests run in local gate"
+  },
+  "sandbox_gateway": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "passed/bypass-tests",
+    "evidence": "gate_results/test_docker.txt",
+    "note": "ENFORCED_GATEWAY mode validated by 10 hostile bypass tests in tests/test_sandbox_bypass.py"
+  },
+  "compose": {
+    "outer_env": "present",
+    "core_gate_env": "present",
+    "result": "ran/pass",
+    "evidence": "gate_results/test_compose.txt",
+    "note": "compose sni-proxy HTTP allow, HTTPS allow, and blocked-domain tests passed"
+  }
+}

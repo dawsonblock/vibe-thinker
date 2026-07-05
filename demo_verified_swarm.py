@@ -237,10 +237,10 @@ async def phase_1_core_reasoning() -> bool:
         "a_n >= 0", "a_n <= 1", "b_n >= 0", "b_n <= 1",
         "c_n >= 0", "c_n <= 1", "d_n >= 0", "d_n <= 1",
     ]
-    variables = {v: "Int" for v in [
+    variables = dict.fromkeys([
         "a_d", "a_e", "a_n", "b_d", "b_e", "b_n",
         "c_d", "c_e", "c_n", "d_d", "d_e", "d_n",
-    ]}
+    ], "Int")
     # A known valid solution:
     # Day: Alice, Bob. Evening: Carol, Dave. Night: Bob, Carol.
     # Wait — Bob works day+night (not in a row, shift 0 and 2, ok).

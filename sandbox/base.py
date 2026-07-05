@@ -21,6 +21,20 @@ from enum import Enum
 from typing import Any, Dict, Optional, Protocol, runtime_checkable
 
 
+class SandboxUnavailableError(Exception):
+    """Raised when sandbox execution is attempted but no sandbox is available.
+
+    This is the hard-fail path: the verifier does NOT silently downgrade to
+    host execution. Callers that wish to handle this gracefully (e.g. the
+    orchestrator falling back to unverified generation) must catch it
+    explicitly.
+
+    Phase 2 hardening: replaces the previous silent return of ``None`` from
+    ``select_executor()`` / ``verified=False`` from ``CodeVerifier.verify()``
+    when no sandbox executor could be found.
+    """
+
+
 class NetworkMode(str, Enum):
     """Sandbox network isolation mode.
 

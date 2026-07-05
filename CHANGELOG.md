@@ -1,9 +1,72 @@
 # Changelog
 
+> **Release cadence:** Monthly. A new alpha/pre-release ships on the
+> first weekend of each month. Stable releases ship when all required
+> gates pass and no HIGH-severity security findings are open. See
+> `gate_results/summary.json` for the current release-readiness status.
+
 ## v0.4.7a0 — discipline + automation pass
 
 No new features. All changes are CI, metrics, security, and dev-experience
 infrastructure — the discipline work the brutal snapshot demanded.
+
+### Proof-clean hardening pass
+- **Version-drift test** (`tests/test_version_drift.py`): compares
+  pyproject.toml version, `vibe-thinker --version`, `gate_results/summary.json`,
+  and `dist/vibe-thinker-v*.zip` filenames. Fails hard on any mismatch.
+  Prevents stale proof metadata from shipping with a release.
+- **AgentDB async warning fix** (`vector_store.py`): `_post()` now passes a
+  coroutine factory (not a pre-created coroutine) to avoid
+  `RuntimeWarning: coroutine was never awaited` when called from inside a
+  running event loop. Regression test (`tests/test_agentdb_async.py`) treats
+  RuntimeWarning as failure.
+- **Proof bundle verification gate** (`scripts/verify_proof_bundle.sh`):
+  runs compileall, ruff, doctor, smoke, version-drift check, and 18
+  critical-path test files before allowing proof bundle creation. No pass,
+  no proof bundle. Wired into `scripts/release_zip.sh --proof-bundle`.
+- **Honest skip summary** (`gate_results/skip_summary.json`): documents
+  which gates ran vs skipped (federation: missing redis, sandbox_gateway:
+  requires enforced-gateway Docker fixture). `summary.json` now includes
+  `all_required_gates_passed` and `optional_gates_skipped` fields.
+- **Sandbox bypass tests** (`tests/test_sandbox_bypass.py`): 10 hostile
+  network bypass attempts against ENFORCED_GATEWAY mode — raw socket to
+  public IP, cloud metadata, private LAN, DNS exfil, HTTPS ignoring proxy,
+  CONNECT mismatch, SNI mismatch, IPv6 egress, host path access, background
+  process persistence. All must be blocked.
+- **Stale proof metadata regenerated**: `summary.json`, `environment.txt`,
+  and `test_zip_release.txt` updated from stale 0.4.6a9 to current 0.4.7a0.
+- **Clean + proof ZIPs rebuilt**: both pass hygiene tests. Release ZIP
+  excludes `gate_results/`; proof bundle includes it.
+
+### Sandbox hardening (Phase 0/2)
+- `SandboxUnavailableError`: `select_executor()` and `CodeVerifier.verify()`
+  hard-fail when no sandbox is available instead of silently returning
+  `verified=False`. Orchestrator catches and falls back to unverified.
+- `tests/test_sandbox_violation.py`: integration tests proving `rm -rf /`,
+  `shutil.rmtree('/')`, writes to `/etc/passwd` and `/evil` are blocked.
+- Network allow-list default changed to empty (deny all egress). PyPI
+  access is opt-in via `.env.example`.
+- `make ci` target: hermetic Docker build + `test_core.sh` inside, exit
+  code propagates.
+- Consolidated `Dockerfile` + `Dockerfile.dev` into single multi-stage
+  Dockerfile with `runtime`/`dev` targets and BuildKit cache mounts.
+
+### Fuzzing + coverage (Phase 4)
+- Hypothesis fuzz tests for `SchemaVerifier` and `LogicVerifier` (10 tests):
+  no-crash-on-arbitrary-input, correct validation, fail-closed behavior.
+- Differential oracle: `math_verifier` vs `logic_verifier` agreement on
+  arithmetic (addition + multiplication).
+- Fuzz test found and fixed a real bug: `LogicVerifier` crashed with
+  `Z3Exception` on non-boolean constraint expressions (e.g. `"0"`).
+- Hypothesis CI profile: 10k examples per test (vs 200 default).
+- Coverage gate (`scripts/test_coverage.sh`): enforces >=80% on core spine
+  modules. Current baseline: 86.25%.
+
+### Extras cleanup (Phase 1)
+- Added `ruvllm` extra to `pyproject.toml`.
+- Aligned `requirements-federation.txt` with the `federation` extra.
+- Created `requirements-web.txt` matching the `web` extra.
+- Moved `optional.yml` from `pull_request` to nightly schedule.
 
 ### CI automation
 - `.github/workflows/release.yml`: locks the two-artifact release workflow.

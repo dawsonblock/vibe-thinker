@@ -50,3 +50,4 @@ Thumbs.db
 # Rust build artifacts (vendored sources + target are too large for git)
 rust/**/target/
 rust/**/vendor/
+tmp_*.py

@@ -38,6 +38,16 @@ elif [[ "${1:-}" == "--proof-bundle" ]]; then
 fi
 
 echo "[release-zip] Building ZIP (mode: $BUILD_MODE) ..."
+
+# For proof bundles: run the full proof verification gate BEFORE building.
+# No pass, no proof bundle. This ensures the proof bundle's claims are
+# backed by passing tests at build time.
+if [ "$BUILD_MODE" = "--proof-bundle" ]; then
+    echo "[release-zip] Running proof-bundle verification gate..."
+    bash scripts/verify_proof_bundle.sh
+    echo "[release-zip] Proof gate passed. Building proof bundle..."
+fi
+
 # --release / --proof-bundle: temp venv, install .[dev,test], run core
 # pytest gate, then build the ZIP. Fails the whole wrapper if the gate
 # fails — so a broken tree can never produce a release archive.

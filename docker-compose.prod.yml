@@ -1,0 +1,58 @@
+# =============================================================================
+# vibe-thinker minimal production overlay
+# =============================================================================
+# Phase 6 exit criterion: a minimal Docker Compose bundle with just the API
+# and SQLite storage — no Redis, no AgentDB, no SNI proxy, no GPU. This is
+# the simplest way to run vibe-thinker in production for a single-node
+# deployment that doesn't need federation or sandbox egress filtering.
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml up
+#
+# The API is exposed on http://localhost:8000. Endpoints:
+#   POST /ask          — synchronous one-shot query (returns answer directly)
+#   POST /api/query    — async query (returns job_id, result via WebSocket)
+#   GET  /api/jobs/:id — check job status
+#   GET  /             — web UI
+#
+# Environment variables (set in .env or on the command line):
+#   VIBE_THINKER_URL   — specialist LLM endpoint (default: http://host.docker.internal:8080)
+#   GENERALIST_URL     — generalist LLM endpoint (default: http://host.docker.internal:8081)
+#   CODE_SPECIALIST_URL — code specialist endpoint (optional)
+#
+# For a fully-featured deployment (federation, sandbox egress filtering,
+# AgentDB vector store), use the main docker-compose.yml instead.
+# =============================================================================
+
+services:
+  api:
+    image: vibe-thinker:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # LLM endpoints — point at your model server
+      VIBE_THINKER_URL: ${VIBE_THINKER_URL:-http://host.docker.internal:8080}
+      GENERALIST_URL: ${GENERALIST_URL:-http://host.docker.internal:8081}
+      CODE_SPECIALIST_URL: ${CODE_SPECIALIST_URL:-}
+      # No Redis — use in-process job queue (SQLite-backed)
+      # No AgentDB — use local embeddings matrix
+      # No SNI proxy — sandbox uses --network=none (default, safest)
+      RFSN_NETWORK_ALLOWLIST: ""
+      # Audit log signing (optional — set ED25519_PRIVATE_KEY for tamper-proof logs)
+      RFSN_AUDIT_LOG: /data/rfsn_jobs_bitemporal.jsonl
+    volumes:
+      - api-data:/data
+    command: ["python", "run_ui.py", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  api-data:

@@ -6,7 +6,7 @@
 .PHONY: help install dev test test-core test-local test-all test-docker \
         test-federation test-embeddings test-compose gate-matrix \
         demo demo-logistics lint build release proof-bundle \
-        clean docker-dev docker-up docker-down
+        clean docker-dev docker-up docker-down ci
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -82,11 +82,16 @@ clean: ## Remove build artifacts
 	rm -rf dist/ build/ *.egg-info __pycache__ .pytest_cache
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 
-docker-dev: ## Build dev container image
-	docker build -t vibe-thinker-dev -f Dockerfile.dev .
+docker-dev: ## Build dev container image (multi-stage dev target)
+	docker build -t vibe-thinker-dev --target dev .
 
 docker-up: ## Start dev stack (redis + sni-proxy + dev container)
 	docker compose --profile dev up -d
 
 docker-down: ## Stop dev stack
 	docker compose --profile dev down
+
+ci: ## Build Docker image and run core tests inside it (hermetic CI gate)
+	docker build -t vibe-thinker-ci --target dev .
+	docker run --rm -e VIRTUAL_ENV=system -e PYTHONPATH=/app \
+		vibe-thinker-ci bash scripts/test_core.sh

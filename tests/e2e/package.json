@@ -1,0 +1,13 @@
+{
+  "name": "vibe-thinker-e2e",
+  "version": "0.4.7",
+  "description": "Cypress e2e tests for the vibe-thinker web UI",
+  "private": true,
+  "scripts": {
+    "test": "cypress run",
+    "open": "cypress open"
+  },
+  "devDependencies": {
+    "cypress": "^13.0.0"
+  }
+}

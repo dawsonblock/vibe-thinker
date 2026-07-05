@@ -1,0 +1,31 @@
+[compose] validating compose config...
+[compose] starting sidecars with test allow-list...
+ Network vibe-thinker_default Creating 
+ Network vibe-thinker_default Created 
+ Container vibe-thinker-redis-1 Creating 
+ Container vibe-thinker-sni-proxy-1 Creating 
+ Container vibe-thinker-redis-1 Created 
+ Container vibe-thinker-sni-proxy-1 Created 
+ Container vibe-thinker-sni-proxy-1 Starting 
+ Container vibe-thinker-redis-1 Starting 
+ Container vibe-thinker-sni-proxy-1 Started 
+ Container vibe-thinker-redis-1 Started 
+[compose] waiting for sni-proxy to be healthy...
+NAME                       IMAGE              COMMAND                  SERVICE     CREATED         STATUS                   PORTS
+vibe-thinker-redis-1       redis:7-alpine     "docker-entrypoint.s…"   redis       9 seconds ago   Up 8 seconds (healthy)   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+vibe-thinker-sni-proxy-1   python:3.12-slim   "python3 -u -m sandb…"   sni-proxy   9 seconds ago   Up 8 seconds (healthy)   8888/tcp
+[compose] testing allowlisted HTTP through proxy...
+[compose] testing allowlisted HTTPS through proxy...
+[compose] testing blocked domain...
+Compose smoke PASSED.
+[compose] cleaning up...
+ Container vibe-thinker-sni-proxy-1 Stopping 
+ Container vibe-thinker-redis-1 Stopping 
+ Container vibe-thinker-redis-1 Stopped 
+ Container vibe-thinker-redis-1 Removing 
+ Container vibe-thinker-redis-1 Removed 
+ Container vibe-thinker-sni-proxy-1 Stopped 
+ Container vibe-thinker-sni-proxy-1 Removing 
+ Container vibe-thinker-sni-proxy-1 Removed 
+ Network vibe-thinker_default Removing 
+ Network vibe-thinker_default Removed 

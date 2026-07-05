@@ -14,12 +14,15 @@ build/
 .mypy_cache/
 .ruff_cache/
 
-# Tests — not needed in the runtime image
-tests/
-test_*.py
-test_clr.py
-test_demo.py
-test_full_stack.py
+# Tests — not COPYed by the runtime Dockerfile (explicit COPY), but
+# needed by Dockerfile.dev for CI. Keeping them in the context is safe
+# because the production Dockerfile never COPYs tests/.
+# (Previously excluded to reduce context size; un-excluded for dev/CI.)
+# tests/
+# test_*.py
+# test_clr.py
+# test_demo.py
+# test_full_stack.py
 
 # Git + CI
 .git/
@@ -68,14 +71,15 @@ docker-compose.yml
 .dockerignore
 docker/
 
-# Docs (not needed at runtime)
-docs/
-README.md
-AGENTS.md
+# Docs — not COPYed by the runtime Dockerfile, but needed by Dockerfile.dev.
+# docs/
+# README.md
+# AGENTS.md
 LICENSE
 examples/
-sandbox/README.md
+# sandbox/README.md
 
 # Env files (secrets — pass via compose env, not bake into image)
 .env
 .env.*
+!.env.example

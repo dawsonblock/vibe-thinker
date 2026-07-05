@@ -32,17 +32,28 @@ from typing import Any, Dict, List, Optional
 
 from sandbox.base import ExecutionResult, SandboxExecutor
 
-# Seccomp profile path — shared with DockerSandboxExecutor.
+# Seccomp profile paths — shared with DockerSandboxExecutor.
 _SECCOMP_PROFILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "sandbox", "python-sandbox-seccomp.json",
 )
+_SECCOMP_PROFILE_STRICT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "sandbox", "python-sandbox-seccomp-strict.json",
+)
 
 
 def _seccomp_arg() -> list:
-    """Return the --security-opt seccomp=... arg, or [] if profile is absent."""
-    if os.path.isfile(_SECCOMP_PROFILE):
-        return ["--security-opt", f"seccomp={_SECCOMP_PROFILE}"]
+    """Return the --security-opt seccomp=... arg, or [] if profile is absent.
+
+    Mirrors DockerSandboxExecutor: opt-in strict mode via
+    ``RFSN_SECCOMP_PROFILE=strict``. Falls back to Docker's default if the
+    selected profile file is missing.
+    """
+    profile_env = os.environ.get("RFSN_SECCOMP_PROFILE", "").lower()
+    profile_path = _SECCOMP_PROFILE_STRICT if profile_env == "strict" else _SECCOMP_PROFILE
+    if os.path.isfile(profile_path):
+        return ["--security-opt", f"seccomp={profile_path}"]
     return []
 
 
@@ -65,6 +76,7 @@ class WarmDockerPool:
         container_prefix: str = "vibe_sbx",
         docker_network: Optional[str] = None,
         proxy_egress: Optional[str] = None,
+        memory_limit: str = "128m",
     ):
         self.image = image
         self.pool_size = pool_size
@@ -73,6 +85,7 @@ class WarmDockerPool:
         self.container_prefix = container_prefix
         self._docker_network = docker_network
         self._proxy_egress = proxy_egress
+        self._memory_limit = memory_limit
 
         self._containers: List[Dict[str, Any]] = []
         self._next_idx = 0
@@ -121,6 +134,7 @@ class WarmDockerPool:
                 "docker", "run", "-d",
                 "--name", name,
                 "--network", network,
+                "--memory", self._memory_limit,
                 "--read-only",
                 "--security-opt", "no-new-privileges",
                 "--cap-drop", "ALL",

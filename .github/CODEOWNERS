@@ -1,0 +1,36 @@
+# CODEOWNERS for vibe-thinker
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Reviewers are automatically requested when a PR touches files in
+# their owned paths. Each line: <pattern> <owner(s)>.
+#
+# Default owner — catch-all for any file not matched below.
+*       @dawsonblock
+
+# Security-critical paths — require review from someone who understands
+# the sandbox, seccomp, and network egress architecture.
+sandbox/                 @dawsonblock
+verifiers/               @dawsonblock
+web_security.py          @dawsonblock
+signers.py               @dawsonblock
+chain_verifier.py        @dawsonblock
+bitemporal_log.py        @dawsonblock
+SECURITY.md              @dawsonblock
+
+# CI / release pipeline — require review from someone who knows the
+# gate matrix and release ZIP process.
+.github/workflows/       @dawsonblock
+scripts/                 @dawsonblock
+Makefile                 @dawsonblock
+Dockerfile               @dawsonblock
+docker-compose.yml       @dawsonblock
+docker-compose.prod.yml  @dawsonblock
+
+# Core orchestration — the main reasoning loop.
+hybrid_orchestrator.py   @dawsonblock
+vibe_clr_async.py        @dawsonblock
+rfsn_cli.py              @dawsonblock
+routing.py               @dawsonblock
+
+# Tests — anyone can add tests, but review ensures they're meaningful.
+tests/                   @dawsonblock

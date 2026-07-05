@@ -101,6 +101,24 @@
 - Trajectory synthesis: `python3 -m pytest tests/test_trajectory_synthesis.py -q`
 - AgentDB migration: `python3 -m pytest tests/test_migration.py -q`
 - Network allow-listing: `python3 -m pytest tests/test_network_allowlist.py -q`
+- Sandbox bypass tests (ENFORCED_GATEWAY): `python3 -m pytest tests/test_sandbox_bypass.py -q` (10 hostile network bypass attempts; requires Docker + sandbox image; `/proc/1/root/etc/passwd` removed from host-path probes — in Docker PID namespace isolation, `/proc/1/root` is the container's own FS, not the host's)
+- Version-drift test: `python3 -m pytest tests/test_version_drift.py -q` (pyproject vs CLI vs summary.json vs ZIP filename)
+- AgentDB async no-leak: `python3 -m pytest tests/test_agentdb_async.py -q` (RuntimeWarning as failure)
+- Proof bundle verification gate: `bash scripts/verify_proof_bundle.sh` (compileall + ruff + doctor + smoke + version-drift + 18 critical-path test files)
+- Coverage gate: `bash scripts/test_coverage.sh` (>=80% on core spine modules; current: 86.25%)
+- Verifier fuzz tests: `python3 -m pytest tests/test_fuzz_verifiers.py -q` (Hypothesis; use `--hypothesis-profile=ci` for 10k examples)
+- Chain verifier + key rotation: `python3 -m pytest tests/test_chain_verifier.py -q` (transparency chain, Ed25519 rotation, cross-run continuity)
+- Feature flags: `python3 -m pytest tests/test_feature_flags.py -q` (FEATURE_RUVLLM/FEATURE_FEDERATION/FEATURE_WEBUI)
+- Prod surface (/ask + run): `python3 -m pytest tests/test_prod_surface.py -q` (POST /ask, vibe-thinker run, /api/health)
+- Debt-cap check: `bash scripts/check_debt_cap.sh` (core LOC / test LOC ratio; fails if > 2.0)
+- Package shim: `python3 -m pytest tests/test_package_shim.py -q` (vibe_thinker/ re-exports root modules)
+- Seccomp profiles: `python3 -m pytest tests/test_seccomp_profiles.py -q` (strict profile blocks dangerous syscalls)
+- E2e scaffold: `python3 -m pytest tests/test_e2e_scaffold.py -q` (Cypress config files exist and are valid)
+- RFC 3161 timestamping: `python3 -m pytest tests/test_timestamp_authority.py -q` (TSA request building + verification)
+- Pyproject py-modules: `python3 -m pytest tests/test_pyproject_pymodules.py -q` (all root .py modules listed in py-modules; prevents wheel-install breakage)
+- Proof log scanner: `python3 -m pytest tests/test_proof_log_scanner.py -q` (5 tests: fails on RuntimeWarning, Traceback, stale versions, coroutine never awaited, AND failed test summaries — FAILED/ERROR/N failed/SECURITY/interrupted/Terminated; strict — no "contains PASS" escape hatch; ALLOWED_TRACEBACK_FILES for deliberate negative-test logs)
+- Gate summary generator: `python scripts/generate_gate_summary.py` (runs all gates, writes truthful summary.json; `--check-only` for compileall+ruff+scanner only; `--skip-slow` to skip pytest gates; proof_bundle_passed is derived from actual results, never hand-set)
+- Real /ask endpoint: `python3 -m pytest tests/test_prod_surface.py::TestRealAskEndpoint -q` (uses real web.app.create_app() with fake orchestrator)
 - Static analysis fallback (v2.0): `python3 -m pytest tests/test_static_analysis.py -q`
 - Envoy sidecar + DNS pinning (v2.0): `python3 -m pytest tests/test_envoy_sidecar.py -q`
 - Sandbox nonce anti-spoofing: `python3 -m pytest tests/test_code_verifier.py::TestNonceAntiSpoofing -q`
@@ -140,6 +158,10 @@
   key if none is provided. Use `--no-api-key` to disable (dev mode only).
   The library layer (`web_security.configure_security`) is unchanged —
   callers must still pass `api_key=` explicitly.
+- **run_ui.py --help/--version early exit**: `run_ui.py` handles `--help`
+  and `--version` before importing `rfsn_cli` → `hybrid_orchestrator` →
+  `torch`, which starts background threads that prevent clean process
+  exit. Uses `os._exit(0)` after printing, same pattern as `rfsn_cli.py`.
 - **Threat model**: `SECURITY.md` documents 7 threat surfaces (sandbox
   execution, SNI proxy egress, web API, parser injection, supply chain,
   audit log integrity, federation trust model) with mitigations and known
@@ -1426,11 +1448,14 @@ new flags are used.
 
 ### Phase 1: Rust build pipeline hardening
 - **`ruvllm_py/Cargo.toml`**: The `[patch.crates-io]` block was a
-  comment-only no-op. Replaced with explicit documentation of the
-  security posture: `rustls-webpki` and `lru` are NOT in the dep tree
-  (verified via `cargo tree --features candle`). If a future ruvllm
-  version pulls them in, add direct deps to force safe versions.
+  comment-only no-op. Replaced with direct security-patch dependencies:
+  `rustls-webpki = "0.103"` and `lru = "0.16.3"` (gated behind the
+  `candle` feature). These force the resolver to safe versions of
+  transitive deps that `ruvllm 2.3` may pull in. Both are verified gone
+  from `cargo audit` output.
 - `cargo update` run, `Cargo.lock` committed for deterministic builds.
+- See `docs/rust_dependency_report.md` for the current `cargo audit`
+  findings; the old `rust/probes/ruvllm_exo_probe/` report is historical.
 
 ### Phase 2: Rust-native embedding pipeline (SONA decoupling)
 - **`RuvLLMBinding.get_embeddings(text, dim=384)`**: New method on
@@ -1756,3 +1781,29 @@ catches it. Meta-test (`TestGoldenSetCompleteness`) ensures the golden
 set covers BOTH True and False outcomes for each verifier (a one-
 direction set is vacuous). Already documented a real parser limitation
 (`_extract_numeric` doesn't parse scientific notation — `1e2` -> 2.0).
+
+### Production kill-switches (Phase 5)
+Added fail-closed production controls and dedicated regression tests:
+- **Model backend circuit breaker:** `vibe_thinker/circuit_breaker.py`
+  wraps generalist/specialist/code-specialist calls. After repeated
+  transport failures the breaker opens and calls fail-fast with
+  `CircuitBreakerOpen` until the recovery window expires. Operator
+  state is exposed via `/api/status` and the `circuit_breaker_open`
+  counter in `metrics.py`. Tests: `python3 -m pytest tests/test_circuit_breaker.py -q`
+  (unit) and `python3 -m pytest tests/test_orchestrator_circuit_breaker.py -q`
+  (integration).
+- **Sandbox memory limits:** `sandbox/docker_executor.py` now enforces a
+  hard `max_memory_limit` cap (default 512m) and parses/caps Docker-style
+  memory strings. The warm pool (`sandbox/warm_pool_executor.py`) also
+  applies `--memory`. The orchestrator's `_suggest_compute_limits` caps
+  per-task memory at the configured `--sandbox-memory-limit`. Tests:
+  `python3 -m pytest tests/test_sandbox_memory_limit.py -q` and
+  `python3 -m pytest tests/test_compute_limits.py -q`.
+- **Queue depth limit:** `vibe_thinker/rfsn_job_queue.py` accepts a
+  `max_depth` parameter; `submit()` raises `QueueDepthExceeded` when the
+  pending queue is at the limit. The CLI supports `--max-depth`. Tests:
+  `python3 -m pytest tests/test_queue_depth_limit.py -q` and
+  `python3 -m pytest tests/test_federated_queue.py -q` (param propagation).
+- **Operator-visible failure states:** `/api/status` returns
+  `circuit_breakers` and `sandbox_memory_limit`. `python rfsn_cli.py metrics`
+  includes `circuit_breaker_open` counters when breakers trip.

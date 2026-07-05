@@ -35,14 +35,22 @@ jobs:
       - name: Compile check
         run: python -m compileall -q .
 
+      - name: Proof log scanner (pre-build)
+        run: python -m pytest tests/test_proof_log_scanner.py -q --no-header
+
+      - name: Package shim + prod surface (pre-build)
+        run: |
+          python -m pytest tests/test_package_shim.py -q --no-header
+          python -m pytest tests/test_prod_surface.py -q --no-header
+
       - name: Run hygiene test (pre-build)
         run: python -m pytest tests/test_release_zip_hygiene.py -q
 
       - name: Build release ZIP (Artifact A)
-        run: python scripts/build_clean_zip.py --release
+        run: bash scripts/release_zip.sh
 
       - name: Build proof bundle (Artifact B)
-        run: python scripts/build_clean_zip.py --proof-bundle
+        run: bash scripts/release_zip.sh --proof-bundle
 
       - name: Run hygiene test (post-build)
         run: python -m pytest tests/test_release_zip_hygiene.py -q
@@ -73,6 +81,28 @@ jobs:
 
       - name: Self-test release ZIP (fresh venv install + core gate)
         run: bash scripts/test_zip_release.sh dist/vibe-thinker-v*.zip
+
+      - name: Post-build artifact verification (proof bundle)
+        run: |
+          set -euo pipefail
+          PROOF_ZIP=$(ls dist/vibe-thinker-v*-proof-bundle.zip | head -1)
+          echo "[artifact-check] verifying $PROOF_ZIP"
+          rm -rf /tmp/proof-check
+          mkdir -p /tmp/proof-check
+          unzip -q "$PROOF_ZIP" -d /tmp/proof-check
+          ROOT_DIR=$(find /tmp/proof-check -maxdepth 1 -type d -name 'vibe-thinker-*' | head -1)
+          if [ -z "$ROOT_DIR" ]; then
+            echo "FAIL: no vibe-thinker-* directory in proof bundle"
+            exit 1
+          fi
+          cd "$ROOT_DIR"
+          echo "[artifact-check] compileall on extracted proof bundle"
+          python -m compileall -q .
+          echo "[artifact-check] proof log scanner on extracted proof bundle"
+          python -m pytest tests/test_proof_log_scanner.py -q --no-header
+          echo "[artifact-check] pyproject py-modules on extracted proof bundle"
+          python -m pytest tests/test_pyproject_pymodules.py -q --no-header
+          echo "[artifact-check] ALL POST-BUILD CHECKS PASSED"
 
       - name: Generate checksums
         run: |

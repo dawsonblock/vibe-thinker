@@ -1,6 +1,5 @@
-/Users/dawsonblock/vibe-thinker/vector_store.py:339: RuntimeWarning: coroutine 'AgentDBVectorStore._post_async' was never awaited
-  with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+/Users/dawsonblock/vibe-thinker/demo_verified_swarm.py:597: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
 
 [1m[96m  ╔══════════════════════════════════════════════════════════╗
   ║  Vibe Thinker: Verified Swarm Coding Demo                 ║
@@ -33,7 +32,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 ========================================================================[0m
   [[92mPASS[0m] Normal code (json import + schedule) passes — method=python_exec
   [[92mPASS[0m] /etc/passwd output rejected by verifier; not a sandbox isolation proof — verified=False
-  [[92mPASS[0m] Sandbox network enforcement tests pass — 50 passed in 54.43s
+  [[92mPASS[0m] Sandbox network enforcement tests pass — 55 passed in 90.91s (0:01:30)
   [[92mPASS[0m] NetworkMode.DISABLED exists — value=disabled
   [[92mPASS[0m] Allow-listed domain (pypi.org) allowed
   [[92mPASS[0m] Non-allowlisted domain (evil.com) blocked
@@ -43,7 +42,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 ========================================================================[0m
 [EmbeddingRouter] Loading all-MiniLM-L6-v2 with cache_size=512
 [EmbeddingModel] Loading shared model: all-MiniLM-L6-v2
-[PersistentRouteCache] Loaded 3 embeddings, 3 route decisions from route_cache.json
+[PersistentRouteCache] Loaded 4 embeddings, 4 route decisions from route_cache.json
 [EmbeddingRouter] Ready with caching enabled
 [Orchestrator] SONA trajectory recorder initialized (ruvllm_py binding)
   [[92mPASS[0m] GET /api/status returns 200 — status=200
@@ -54,9 +53,8 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 
 [Orchestrator] Route: GENERALIST (conf=0.750)
 [Generalist] chat endpoint failed (Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]), falling back to /completion
-[WebUI] Job da8a5c46a13a failed: Generalist call failed (both endpoints): Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]
+[WebUI] Job ad6b79d80baf failed: Generalist call failed (both endpoints): Cannot connect to host 127.0.0.1:8081 ssl:default [Connect call failed ('127.0.0.1', 8081)]
   [[92mPASS[0m] POST /api/query accepts job — status=200
-  [2mQuery response: {"job_id": "da8a5c46a13a", "status": "pending"}[0m
   [[92mPASS[0m] GET /api/jobs returns 200 — status=200
   [[92mPASS[0m] GET /api/memory returns 200 — status=200
   [[92mPASS[0m] GET /api/trajectories returns 200 — status=200
@@ -75,7 +73,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 [1m[96m========================================================================
   Phase 4: Web Security — API Key, CORS, Body Limits, No-CL Bypass
 ========================================================================[0m
-  [[92mPASS[0m] test_web_security.py passes — 21 passed in 0.43s
+  [[92mPASS[0m] test_web_security.py passes — 21 passed in 10.99s
   [[92mPASS[0m] Small body (5 bytes) passes — status=200, body={"size":5}
   [[92mPASS[0m] Large body with Content-Length -> 413 — status=413
   [[92mPASS[0m] Lying Content-Length (5/100) blocked (not 200) — status=413
@@ -91,8 +89,6 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] First verified solution stored — entries=1
   [[92mPASS[0m] CLR cache entry stored — entries=1
   [[92mPASS[0m] Similar trajectory retrieved for second task — found=1
-  [2mRetrieved: Assign 4 nurses to 3 shifts with no consecutive shifts and A...[0m
-  [2mScore: 0.8802587278684756[0m
   [[92mPASS[0m] CLR cache hit for similar problem — answer={"schedule": {"day": ["Bob", "Carol"], "night": ["
   [[92mPASS[0m] Retrieved memory was independently verified — method=logic_verifier
   [[92mPASS[0m] Unverified results filtered from retrieval — retrieved=0
@@ -102,7 +98,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 [1m[96m========================================================================
   Phase 6: AgentDB-Only Cutover — Empty Local Cache Retrieval
 ========================================================================[0m
-  [[92mPASS[0m] test_agentdb_only.py passes — 5 passed in 11.22s
+  [[92mPASS[0m] test_agentdb_only.py passes — 5 passed in 9.76s
 [AgentDB] /v1/vector/search connection failed: Cannot connect to host 127.0.0.1:19999 ssl:default [Connect call failed ('127.0.0.1', 19999)] — sidecar not running at http://127.0.0.1:19999?
   [[92mPASS[0m] Empty local + dead AgentDB -> fail-closed (no hit) — hit=no
   [[92mPASS[0m] Missing embedder fails closed (no crash) — no crash, no hit
@@ -112,7 +108,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
 [1m[96m========================================================================
   Phase 7: Federation — Claim, Heartbeat, Complete, Zombie Reaper
 ========================================================================[0m
-  [[92mPASS[0m] Federation test suite passes — 94 passed in 8.16s
+  [[92mPASS[0m] Federation test suite passes — 97 passed in 6.98s
   [[92mPASS[0m] Job submitted to federation — status=200
   [[92mPASS[0m] Worker claims pending job — job_id=fed-demo-1
   [[92mPASS[0m] Heartbeat accepted — status=200
@@ -138,7 +134,7 @@ RuntimeWarning: Enable tracemalloc to get the object allocation traceback
   [[92mPASS[0m] Step 2: Math invariant verified (3×2=6) — score=1.0
   [[92mPASS[0m] Step 3: Verified solution stored in trajectory store — entries=1
   [[92mPASS[0m] Step 3: Verified solution stored in CLR cache — entries=1
-  [[92mPASS[0m] Step 4: Similar trajectory retrieved — found=1, time=0.355s
+  [[92mPASS[0m] Step 4: Similar trajectory retrieved — found=1, time=0.039s
   [[92mPASS[0m] Step 4: New problem solved + independently verified — method=unit_tests
   [[92mPASS[0m] Step 5: Memory used as context, not blindly trusted — retrieved+verified
   [[92mPASS[0m] Trajectory file has verified entries — entries=3

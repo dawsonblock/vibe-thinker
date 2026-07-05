@@ -16,6 +16,7 @@ if [ "$VERBOSE" = "1" ]; then
 fi
 
 WORKDIR="$(mktemp -d)"
+VENV_DIR="${HOME}/.cache/vibe-thinker-zip-test"
 
 echo "Testing ZIP in $WORKDIR"
 unzip -q "$ZIP_PATH" -d "$WORKDIR"
@@ -40,11 +41,16 @@ fi
 echo "No generated junk: OK"
 
 # --- Install + test ---
-echo "=== Creating venv and installing (quiet) ==="
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel build $PIP_FLAGS
-python -m pip install -e ".[dev,test]" $PIP_FLAGS
+echo "=== Installing in persistent venv (quiet) ==="
+mkdir -p "$VENV_DIR"
+if [ ! -d "$VENV_DIR/bin" ]; then
+    python3 -m venv "$VENV_DIR"
+    source "$VENV_DIR/bin/activate"
+    python -m pip install --upgrade pip setuptools wheel build $PIP_FLAGS
+    python -m pip install -e ".[dev,test]" $PIP_FLAGS
+else
+    source "$VENV_DIR/bin/activate"
+fi
 
 echo "=== Compile check ==="
 python -m compileall -q .
