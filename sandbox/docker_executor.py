@@ -97,6 +97,59 @@ FALLBACK_IMAGE = "python:3.12-slim"
 # --proxy-egress.
 DEFAULT_PROXY_EGRESS = "127.0.0.1:8888"
 
+# Memory-limit suffix multipliers. Docker accepts b, k, m, g (and their
+# power-of-two variants: kb, mb, gb, ki, mi, gi). We enforce a hard cap
+# so a per-call override cannot exceed the executor's configured maximum.
+_MEMORY_SUFFIXES = {
+    "b": 1,
+    "k": 10 ** 3,
+    "kb": 10 ** 3,
+    "ki": 2 ** 10,
+    "m": 10 ** 6,
+    "mb": 10 ** 6,
+    "mi": 2 ** 20,
+    "g": 10 ** 9,
+    "gb": 10 ** 9,
+    "gi": 2 ** 30,
+}
+
+
+def _parse_memory_bytes(value: str) -> int:
+    """Parse a Docker-style memory limit string into bytes.
+
+    Examples: 128m, 512mb, 1g, 256Mi.
+    """
+    value = value.strip().lower()
+    # Extract the numeric prefix and the suffix.
+    num_part = value
+    suffix = "b"
+    for s in sorted(_MEMORY_SUFFIXES, key=len, reverse=True):
+        if value.endswith(s):
+            num_part = value[: -len(s)]
+            suffix = s
+            break
+    try:
+        num = float(num_part)
+    except ValueError as e:
+        raise ValueError(f"Invalid memory limit: {value!r}") from e
+    return int(num * _MEMORY_SUFFIXES[suffix])
+
+
+def _format_memory_bytes(value: int) -> str:
+    """Format bytes back to a human-readable Docker memory limit string.
+
+    Docker uses SI suffixes: m = 10**6, g = 10**9. Prefer the largest
+    clean unit so the limit is readable.
+    """
+    if value >= 10 ** 9 and value % (10 ** 9) == 0:
+        return f"{value // (10 ** 9)}g"
+    if value >= 10 ** 6 and value % (10 ** 6) == 0:
+        return f"{value // (10 ** 6)}m"
+    if value >= 10 ** 3 and value % (10 ** 3) == 0:
+        return f"{value // (10 ** 3)}k"
+    return f"{value}b"
+
+
 # Docker internal network name for ENFORCED_GATEWAY mode. The executor
 # creates this network if it doesn't exist. The network is --internal
 # (no direct internet access); egress goes through a gateway container.
@@ -197,6 +250,8 @@ class DockerSandboxExecutor:
         network_mode: Optional[NetworkMode] = None,
         gateway_network: str = GATEWAY_NETWORK_NAME,
         docker_network: Optional[str] = None,
+        memory_limit: str = "128m",
+        max_memory_limit: str = "512m",
     ):
         self.image = image
         self.default_timeout = timeout
@@ -214,6 +269,26 @@ class DockerSandboxExecutor:
         self._gateway_container_name = f"vibe-thinker-gw-{uuid.uuid4().hex[:8]}"
         self._gateway_ip: Optional[str] = None
         self._gateway_started = False
+        self._default_memory_limit = memory_limit
+        # Hard cap: callers cannot request more than this, even per-call.
+        self._max_memory_limit = max_memory_limit
+
+    def _enforce_memory_limit(self, requested: str) -> str:
+        """Return the effective memory limit, capped at the hard maximum.
+
+        If the requested limit is invalid, fall back to the default.
+        """
+        try:
+            requested_bytes = _parse_memory_bytes(requested)
+        except ValueError:
+            return self._default_memory_limit
+        try:
+            max_bytes = _parse_memory_bytes(self._max_memory_limit)
+        except ValueError:
+            max_bytes = _parse_memory_bytes("512m")
+        if requested_bytes > max_bytes:
+            return _format_memory_bytes(max_bytes)
+        return requested
 
     def _effective_network_mode(self) -> NetworkMode:
         """Resolve the effective network mode.
@@ -487,7 +562,7 @@ class DockerSandboxExecutor:
         *,
         timeout: float = 10.0,
         network: bool = False,
-        memory_limit: str = "128m",
+        memory_limit: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
     ) -> ExecutionResult:
         """Execute a Python script in a Docker container.
@@ -502,6 +577,10 @@ class DockerSandboxExecutor:
             internet access. Egress goes through a gateway container.
         """
         start = time.monotonic()
+
+        effective_memory_limit = self._enforce_memory_limit(
+            memory_limit if memory_limit is not None else self._default_memory_limit
+        )
 
         use_allowlist = (
             self._allowlist is not None
@@ -573,7 +652,7 @@ class DockerSandboxExecutor:
                 "docker", "run", "--rm",
                 "--init",
                 "--network", docker_network,
-                "--memory", memory_limit,
+                "--memory", effective_memory_limit,
                 "--read-only",
                 "--security-opt", "no-new-privileges",
                 "--cap-drop", "ALL",
@@ -613,7 +692,7 @@ class DockerSandboxExecutor:
                 "docker", "run", "--rm",
                 "--init",
                 "--network", docker_network,
-                "--memory", memory_limit,
+                "--memory", effective_memory_limit,
                 "--read-only",
                 "--security-opt", "no-new-privileges",
                 "--cap-drop", "ALL",
@@ -700,7 +779,7 @@ class DockerSandboxExecutor:
         *,
         timeout: float = 10.0,
         network: bool = False,
-        memory_limit: str = "128m",
+        memory_limit: Optional[str] = None,
     ) -> ExecutionResult:
         """Execute unit tests against candidate code in Docker."""
         from sandbox.base import VT_TEST_NONCE_ENV, build_test_harness

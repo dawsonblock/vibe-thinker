@@ -1781,3 +1781,29 @@ catches it. Meta-test (`TestGoldenSetCompleteness`) ensures the golden
 set covers BOTH True and False outcomes for each verifier (a one-
 direction set is vacuous). Already documented a real parser limitation
 (`_extract_numeric` doesn't parse scientific notation — `1e2` -> 2.0).
+
+### Production kill-switches (Phase 5)
+Added fail-closed production controls and dedicated regression tests:
+- **Model backend circuit breaker:** `vibe_thinker/circuit_breaker.py`
+  wraps generalist/specialist/code-specialist calls. After repeated
+  transport failures the breaker opens and calls fail-fast with
+  `CircuitBreakerOpen` until the recovery window expires. Operator
+  state is exposed via `/api/status` and the `circuit_breaker_open`
+  counter in `metrics.py`. Tests: `python3 -m pytest tests/test_circuit_breaker.py -q`
+  (unit) and `python3 -m pytest tests/test_orchestrator_circuit_breaker.py -q`
+  (integration).
+- **Sandbox memory limits:** `sandbox/docker_executor.py` now enforces a
+  hard `max_memory_limit` cap (default 512m) and parses/caps Docker-style
+  memory strings. The warm pool (`sandbox/warm_pool_executor.py`) also
+  applies `--memory`. The orchestrator's `_suggest_compute_limits` caps
+  per-task memory at the configured `--sandbox-memory-limit`. Tests:
+  `python3 -m pytest tests/test_sandbox_memory_limit.py -q` and
+  `python3 -m pytest tests/test_compute_limits.py -q`.
+- **Queue depth limit:** `vibe_thinker/rfsn_job_queue.py` accepts a
+  `max_depth` parameter; `submit()` raises `QueueDepthExceeded` when the
+  pending queue is at the limit. The CLI supports `--max-depth`. Tests:
+  `python3 -m pytest tests/test_queue_depth_limit.py -q` and
+  `python3 -m pytest tests/test_federated_queue.py -q` (param propagation).
+- **Operator-visible failure states:** `/api/status` returns
+  `circuit_breakers` and `sandbox_memory_limit`. `python rfsn_cli.py metrics`
+  includes `circuit_breaker_open` counters when breakers trip.

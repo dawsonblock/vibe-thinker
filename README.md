@@ -215,7 +215,27 @@ Endpoints:
 - `POST /ask` — synchronous one-shot query (returns answer directly)
 - `POST /api/query` — async query (returns job_id, result via WebSocket)
 - `GET /api/health` — health check (used by Docker healthcheck)
+- `GET /api/status` — operator state (circuit breakers, memory limits, job counts)
 - `GET /` — web UI
+
+### Production kill-switches
+
+Fail-closed controls are built in so a degraded backend or runaway job
+cannot take down the service:
+
+- **Circuit breakers** — model backend calls (generalist, specialist,
+  code-specialist) open after repeated transport failures and fail
+  fast until a recovery probe succeeds. State is visible on `/api/status`
+  and in `python rfsn_cli.py metrics`.
+- **Sandbox memory limits** — every sandbox container gets a hard memory
+  cap (default 512 MB, configurable via `--sandbox-memory-limit`; capped
+  to 512 MB regardless). Per-task limits are also capped at this value.
+- **Queue depth limit** — the job queue accepts `--max-depth`; submissions
+  beyond the limit raise `QueueDepthExceeded` so the operator can shed
+  load.
+- **Per-query compute budgets** — `_suggest_compute_limits` bounds sandbox
+  memory/timeout by task type and keyword density; the orchestrator
+  enforces the global cap.
 
 This overlay runs just the API container with SQLite-backed storage.
 No Redis, no AgentDB, no SNI proxy. For the full-featured stack, use

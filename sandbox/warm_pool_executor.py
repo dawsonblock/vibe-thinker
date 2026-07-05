@@ -65,6 +65,7 @@ class WarmDockerPool:
         container_prefix: str = "vibe_sbx",
         docker_network: Optional[str] = None,
         proxy_egress: Optional[str] = None,
+        memory_limit: str = "128m",
     ):
         self.image = image
         self.pool_size = pool_size
@@ -73,6 +74,7 @@ class WarmDockerPool:
         self.container_prefix = container_prefix
         self._docker_network = docker_network
         self._proxy_egress = proxy_egress
+        self._memory_limit = memory_limit
 
         self._containers: List[Dict[str, Any]] = []
         self._next_idx = 0
@@ -121,6 +123,7 @@ class WarmDockerPool:
                 "docker", "run", "-d",
                 "--name", name,
                 "--network", network,
+                "--memory", self._memory_limit,
                 "--read-only",
                 "--security-opt", "no-new-privileges",
                 "--cap-drop", "ALL",

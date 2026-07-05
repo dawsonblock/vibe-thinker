@@ -1,0 +1,139 @@
+[test_local] using active venv: /Users/dawsonblock/vibe-thinker/.venv
+Vibe Thinker Doctor
+==================================================
+
+Core:
+  Python: 3.12.12 OK
+  Package import: OK
+  CLI module: OK
+
+Optional:
+  z3-solver: present
+  sentence-transformers: present
+  faiss-cpu: present
+  fakeredis: present
+  redis: present
+  docker: present
+  fastapi: present
+  cryptography: present
+  wasmtime: present
+  numpy: present
+  scikit-learn: present
+  ruvllm: disabled
+
+Sandbox:
+  mode: disabled OK
+  network: auto OK
+
+Verdict:
+  core local profile is runnable
+Vibe Thinker Smoke Test
+==================================================
+[1/6] Import orchestrator: OK
+[2/6] Math verifier (2+2=4): OK
+[3/6] Schema verifier: OK
+[4/6] Audit log write/read: OK
+[5/6] Local cache write/read: OK
+
+[Orchestrator] Route: SPECIALIST (conf=0.800)
+[CLR] Selected verifier: math_verifier (task_type=math), no derivable context
+[6/6] Orchestrator spine: OK (orchestrator.run() -> _run_clr_with_cache -> reasoner.run OK)
+
+Smoke test PASSED.
+[test_local] marker filter: not sandbox and not integration and not requires_docker_gateway
+============================= test session starts ==============================
+platform darwin -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0
+rootdir: /Users/dawsonblock/vibe-thinker
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-5.0.0, anyio-4.14.1, timeout-2.4.0, hypothesis-6.156.1, asyncio-0.26.0
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1690 items / 26 deselected / 1664 selected
+
+tests/test_adaptive_compute.py ............................              [  1%]
+tests/test_agentdb_async.py .....                                        [  1%]
+tests/test_agentdb_only.py .....                                         [  2%]
+tests/test_bitemporal_log.py .....................................       [  4%]
+tests/test_cache.py ...................................                  [  6%]
+tests/test_chain_verifier.py .........................                   [  8%]
+tests/test_circuit_breaker.py .....                                      [  8%]
+tests/test_clr_scoring.py .............................................. [ 11%]
+...................................                                      [ 13%]
+tests/test_code_verifier.py .....................                        [ 14%]
+tests/test_compose_config.py ....                                        [ 14%]
+tests/test_compute_limits.py .............                               [ 15%]
+tests/test_demo_logistics.py ........                                    [ 16%]
+tests/test_deterministic_check.py .............                          [ 16%]
+tests/test_e2e_scaffold.py .......                                       [ 17%]
+tests/test_envoy_sidecar.py .......................                      [ 18%]
+tests/test_export_dpo.py ....................                            [ 19%]
+tests/test_factual_verifier.py ..............................            [ 21%]
+tests/test_feature_flags.py ..................                           [ 22%]
+tests/test_federated_queue.py ........................................   [ 25%]
+tests/test_federation_server.py .......................................  [ 27%]
+tests/test_federation_zombie.py ..................                       [ 28%]
+tests/test_format_enforcer.py ................................           [ 30%]
+tests/test_fuzz_parsers.py ........                                      [ 30%]
+tests/test_fuzz_verifiers.py ..........                                  [ 31%]
+tests/test_hardware_guardrail.py ............                            [ 32%]
+tests/test_job_queue.py .........................                        [ 33%]
+tests/test_math_solver.py .................                              [ 34%]
+tests/test_math_verifier.py ...................                          [ 35%]
+tests/test_migration.py ..................                               [ 37%]
+tests/test_mutation.py .................................                 [ 39%]
+tests/test_network_allowlist.py ........................................ [ 41%]
+............................                                             [ 43%]
+tests/test_network_integration.py ..............                         [ 43%]
+tests/test_nli_encoder.py ...................                            [ 45%]
+tests/test_orchestrator_circuit_breaker.py ..                            [ 45%]
+tests/test_orchestrator_runtime_spine.py ..                              [ 45%]
+tests/test_package_shim.py ......................                        [ 46%]
+tests/test_prod_surface.py ................                              [ 47%]
+tests/test_proof_log_scanner.py .....                                    [ 47%]
+tests/test_pyproject_pymodules.py ......                                 [ 48%]
+tests/test_queue_depth_limit.py ...                                      [ 48%]
+tests/test_redis_federation.py ................................          [ 50%]
+tests/test_release_zip_hygiene.py .....................                  [ 51%]
+tests/test_repl.py ..............................................        [ 54%]
+tests/test_retrieval.py ................................................ [ 57%]
+.                                                                        [ 57%]
+tests/test_routing.py .................................................. [ 60%]
+.....................................                                    [ 62%]
+tests/test_runtime_metrics.py ...............................            [ 64%]
+tests/test_runtime_scoring.py ......................                     [ 65%]
+tests/test_ruvllm_adapter.py .......ss...........                        [ 66%]
+tests/test_sandbox_memory_limit.py .........                             [ 67%]
+tests/test_sandbox_network_enforcement.py .....................          [ 68%]
+tests/test_schema_verifier.py .....................................s.... [ 71%]
+.......                                                                  [ 71%]
+tests/test_scoring.py ........                                           [ 72%]
+tests/test_seccomp_profiles.py ......................................... [ 74%]
+..                                                                       [ 74%]
+tests/test_signers.py .......................                            [ 76%]
+tests/test_sni_proxy.py ................................................ [ 79%]
+...............................                                          [ 80%]
+tests/test_sona_gossip.py ..................                             [ 81%]
+tests/test_static_analysis.py .................................          [ 83%]
+tests/test_static_missing_self_methods.py .                              [ 84%]
+tests/test_static_unreachable_code.py .                                  [ 84%]
+tests/test_sync_clr.py ......                                            [ 84%]
+tests/test_timestamp_authority.py ................                       [ 85%]
+tests/test_tool_callbacks.py ..............                              [ 86%]
+tests/test_train_lora.py .......................                         [ 87%]
+tests/test_trajectory_store.py .............                             [ 88%]
+tests/test_trajectory_synthesis.py ...................                   [ 89%]
+tests/test_turboquant_ppl.py ....................sss.....                [ 91%]
+tests/test_vector_store.py .......................................sssss. [ 93%]
+                                                                         [ 93%]
+tests/test_verifier_contract.py ..........                               [ 94%]
+tests/test_verifier_golden_set.py ...................................    [ 96%]
+tests/test_version_drift.py ....                                         [ 96%]
+tests/test_warm_pool.py ..............                                   [ 97%]
+tests/test_web_federation.py ........                                    [ 98%]
+tests/test_web_pubsub.py .........                                       [ 98%]
+tests/test_web_security.py .....................                         [100%]
+
+========= 1653 passed, 11 skipped, 26 deselected in 215.81s (0:03:35) ==========

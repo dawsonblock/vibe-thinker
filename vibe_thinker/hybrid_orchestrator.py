@@ -64,6 +64,7 @@ from verifiers import (
 from verifiers.base import VerificationResult
 from sandbox import WarmDockerPool
 from sandbox.base import SandboxUnavailableError
+from sandbox.docker_executor import _parse_memory_bytes, _format_memory_bytes
 from .math_solver import solve as solve_math
 from .circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 
@@ -676,6 +677,7 @@ class HybridReasoningOrchestrator:
         cb_failure_threshold: int = 5,
         cb_window_seconds: float = 60.0,
         cb_recovery_seconds: float = 30.0,
+        sandbox_memory_limit: str = "512m",
     ):
         self.vibe_endpoint = vibe_endpoint.rstrip("/")
         self.generalist_endpoint = generalist_endpoint.rstrip("/")
@@ -687,6 +689,7 @@ class HybridReasoningOrchestrator:
             code_specialist_endpoint.rstrip("/")
             if code_specialist_endpoint else None
         )
+        self._sandbox_memory_limit = sandbox_memory_limit
         # Multi-candidate code generation: generate N candidates from the code
         # specialist, verify each in the sandbox, return the first that passes.
         # This is the "shotgun + sandbox picks winner" loop. Requires a
@@ -1275,6 +1278,21 @@ class HybridReasoningOrchestrator:
         "unknown": {"memory": "64m", "timeout": 5.0},
     }
 
+    def _enforce_memory_limit(self, requested: str) -> str:
+        """Cap a memory string at the orchestrator's configured hard limit.
+
+        Mirrors the cap enforced by DockerSandboxExecutor. Returns the
+        requested string if it is at or below the configured limit.
+        """
+        try:
+            requested_bytes = _parse_memory_bytes(requested)
+            max_bytes = _parse_memory_bytes(self._sandbox_memory_limit)
+        except ValueError:
+            return requested
+        if requested_bytes > max_bytes:
+            return _format_memory_bytes(max_bytes)
+        return requested
+
     def _suggest_compute_limits(
         self, query: str, task_type: str
     ) -> Dict[str, Any]:
@@ -1312,6 +1330,11 @@ class HybridReasoningOrchestrator:
             # Bump timeout: +10s per heavy keyword, capped at 60s.
             timeout = min(base["timeout"] + heavy_hits * 10.0, 60.0)
 
+        # Cap the memory at the orchestrator's configured hard limit. The
+        # executor itself also enforces this cap, but applying it here keeps
+        # the verifier context truthful and avoids asking Docker for more than
+        # the operator allows.
+        memory = self._enforce_memory_limit(memory)
         return {
             "memory": memory,
             "timeout": timeout,

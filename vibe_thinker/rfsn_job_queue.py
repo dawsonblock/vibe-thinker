@@ -63,6 +63,10 @@ class QueueShuttingDown(Exception):
     """Raised by submit() when the queue is shutting down."""
 
 
+class QueueDepthExceeded(Exception):
+    """Raised by submit() when the pending queue exceeds its configured limit."""
+
+
 # ====================================================================== #
 # Job
 # ====================================================================== #
@@ -112,6 +116,7 @@ class JobQueue:
         self,
         orchestrator,
         max_concurrent: int = 2,
+        max_depth: int = 0,
         audit_log: Optional[str] = "rfsn_jobs_bitemporal.jsonl",
         persist_path: Optional[str] = None,
         signing_key=None,
@@ -120,6 +125,8 @@ class JobQueue:
     ):
         self.orchestrator = orchestrator
         self.max_concurrent = max_concurrent
+        # max_depth <= 0 means unlimited (backward-compatible default).
+        self.max_depth = max_depth
         self.audit_log = audit_log
         self.persist_path = persist_path
         # Lock for disk persistence operations. _unpersist_job does a
@@ -325,9 +332,14 @@ class JobQueue:
         """Submit a job. Returns the Job immediately (status=pending).
 
         Raises QueueShuttingDown if the queue has been stopped.
+        Raises QueueDepthExceeded if the pending queue is at its limit.
         """
         if not self._accepting:
             raise QueueShuttingDown("queue is shutting down — no new jobs accepted")
+        if self.max_depth > 0 and len(self._pending) >= self.max_depth:
+            raise QueueDepthExceeded(
+                f"queue depth limit reached ({self.max_depth} pending jobs)"
+            )
         job = Job(
             query=query,
             priority=priority,

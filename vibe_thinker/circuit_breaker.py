@@ -11,7 +11,10 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Coroutine, Optional
+from typing import TYPE_CHECKING, Any, Callable, Coroutine, Optional
+
+if TYPE_CHECKING:
+    from .metrics import MetricsRegistry
 
 
 class CircuitBreakerOpen(RuntimeError):
@@ -61,6 +64,14 @@ class CircuitBreaker:
         self._failures.append(now)
         self._trim(now)
 
+    def _record_open(self) -> None:
+        """Record a breaker-open event in the global metrics registry."""
+        try:
+            from .metrics import metrics
+            metrics.increment("circuit_breaker_open", tags={"name": self.name})
+        except Exception:
+            pass
+
     async def call(self, coro: Callable[[], Coroutine[Any, Any, Any]]) -> Any:
         """Execute ``coro`` if the circuit is closed; otherwise fail fast.
 
@@ -94,9 +105,11 @@ class CircuitBreaker:
                 if self._state == "half_open":
                     self._state = "open"
                     self._opened_at = now
+                    self._record_open()
                 elif self._should_open(now):
                     self._state = "open"
                     self._opened_at = now
+                    self._record_open()
             raise
 
         async with self._lock:

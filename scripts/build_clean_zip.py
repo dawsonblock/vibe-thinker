@@ -107,7 +107,7 @@ PROOF_BUNDLE_NAME = f"vibe-thinker-v{VERSION}-proof-bundle.zip"
 # runtime subset.
 INCLUDE_DIRS = [
     "verifiers", "sandbox", "tests", "examples", "scripts",
-    "web", "profiles", "docs",
+    "web", "profiles", "docs", "vibe_thinker",
     ".github", "docker", "ruvllm_py", "rust",
 ]
 

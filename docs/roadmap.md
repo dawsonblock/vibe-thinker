@@ -66,8 +66,9 @@ now green:
 
 - Hostile code with network access (even with gateway — defense in
   depth, not a guarantee)
-- Autonomous production operation (no rate limits on compute, no
-  circuit breakers on model backends)
+- Autonomous production operation (circuit breakers, sandbox memory
+  caps, and queue-depth limits are implemented, but per-tenant rate
+  limits and automatic cost ceilings are not)
 - Untrusted federation peers (reputation is Sybil-resistant, not
   Sybil-proof)
 - Multi-tenant isolation (single-tenant assumptions throughout)
@@ -80,61 +81,67 @@ now green:
    `metrics.py` registry. Currently CSV/JSON only — needs a live
    view for operators. Stub: `docs/grafana-dashboard.json`.
 
-2. **Adaptive compute limits**: dynamic timeout/memory scaling based
-   on query complexity and historical sandbox timing data (already
-   collected in `sandbox_exec` metrics). Currently hardcoded to
-   5s/128m.
+2. **Adaptive compute limits**: DONE — dynamic timeout/memory scaling
+   is implemented in `hybrid_orchestrator._suggest_compute_limits()` based
+   on task type and heavy-compute keywords. Hard caps are enforced by
+   `--sandbox-memory-limit` (default 512m).
 
-3. **Circuit breaker on model backends**: if a specialist/generalist
-   transport fails N times in a window, fail-closed instead of
-   retrying forever. Prevents cascade failures under degraded
-   conditions.
+3. **Circuit breaker on model backends**: DONE — generalist, specialist,
+   and code-specialist transports are wrapped in
+   `vibe_thinker/circuit_breaker.py`. Breaker state is exposed on
+   `/api/status` and in `metrics.py`.
 
-4. **Federation HA**: Redis sentinel/cluster support, peer health
+4. **Sandbox memory limits**: DONE — hard per-container cap with a
+   512m ceiling, applied to cold Docker executor and warm pool.
+
+5. **Queue depth limit**: DONE — `--max-depth` rejects new submissions
+   when the pending queue is full, shedding load before overload.
+
+6. **Federation HA**: Redis sentinel/cluster support, peer health
    checks before job dispatch, zombie claim reaping at scale.
    Currently single-Redis-node.
 
-5. **Fuzzy verifier matching**: partial-credit scoring for near-miss
+7. **Fuzzy verifier matching**: partial-credit scoring for near-miss
    answers. Currently binary pass/fail — a 99%-correct answer gets
    the same score as a 0%-correct one. Add a confidence-weighted
    score band (e.g. 0.7-1.0 = "likely correct, needs review").
 
 ### Tier 2 — Capability expansion (after Tier 1)
 
-6. **AgentDB as authoritative read index**: promote from
+8. **AgentDB as authoritative read index**: promote from
    shadow-write to primary read path (`--agentdb-only` after
    `finalize-migration`). Currently local JSON is primary.
 
-7. **RuvLLM backend**: wire the Rust inference engine as a
+9. **RuvLLM backend**: wire the Rust inference engine as a
    first-class specialist transport (not just a stub). Needs
    `VIBE_RUVLLM=enabled` + cargo build + maturin.
 
-8. **Web dashboard hardening**: WebSocket live updates, auth
+10. **Web dashboard hardening**: WebSocket live updates, auth
    refresh, session management. Currently basic PubSub.
 
-9. **New verifier types**: SQL verifier (execute against test DB),
+11. **New verifier types**: SQL verifier (execute against test DB),
    API contract verifier (OpenAPI schema validation), regex
    verifier (pattern matching with named groups).
 
-10. **Memory promotion**: automatic trajectory store pruning +
+12. **Memory promotion**: automatic trajectory store pruning +
     quality-weighted retrieval. Currently all verified trajectories
     are kept indefinitely.
 
 ### Tier 3 — Research / future
 
-11. **SONA / self-optimizing runtime**: adaptive routing based on
+13. **SONA / self-optimizing runtime**: adaptive routing based on
     historical success rates per task type per specialist. Currently
     static routing rules.
 
-12. **DPO/SFT export pipeline**: export verified trajectories as
+14. **DPO/SFT export pipeline**: export verified trajectories as
     preference pairs for fine-tuning. Exporter exists
     (`tests/test_export_dpo.py`), needs end-to-end pipeline.
 
-13. **Multi-model specialist pool**: route to different specialists
+15. **Multi-model specialist pool**: route to different specialists
     based on task type (code specialist for code, math specialist
     for math). Currently single specialist + generalist.
 
-14. **Wasmtime sandbox**: WASM-based sandbox as an alternative to
+16. **Wasmtime sandbox**: WASM-based sandbox as an alternative to
     Docker (lighter weight, no daemon). Fuel-based compute limits
     already tested (`tests/test_static_analysis.py::TestWasmtimeFuel`).
 

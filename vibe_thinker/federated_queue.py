@@ -247,6 +247,7 @@ class FederatedJobQueue:
         orchestrator,
         federation_url: str = "",
         max_concurrent: int = 2,
+        max_depth: int = 0,
         mtls_cert: Optional[str] = None,
         mtls_key: Optional[str] = None,
         mtls_ca: Optional[str] = None,
@@ -308,6 +309,7 @@ class FederatedJobQueue:
         self._local = LocalJobQueue(
             orchestrator,
             max_concurrent=max_concurrent,
+            max_depth=max_depth,
             audit_log=audit_log,
             persist_path=persist_path,
             signing_key=signing_key,
@@ -815,6 +817,7 @@ def make_job_queue(
     orchestrator,
     federation_url: Optional[str] = None,
     max_concurrent: int = 2,
+    max_depth: int = 0,
     mtls_cert: Optional[str] = None,
     mtls_key: Optional[str] = None,
     mtls_ca: Optional[str] = None,
@@ -839,6 +842,8 @@ def make_job_queue(
             network is unreachable). May be a comma-separated list of
             URLs for HA failover.
         max_concurrent: max jobs this node runs concurrently.
+        max_depth: max pending jobs before submit() raises
+            QueueDepthExceeded (0 = unlimited).
         mtls_cert, mtls_key, mtls_ca: mTLS credentials for the federation.
         node_id: this node's ID on the federation.
         audit_log: optional audit log path.
@@ -857,6 +862,7 @@ def make_job_queue(
             orchestrator,
             federation_url=federation_url,
             max_concurrent=max_concurrent,
+            max_depth=max_depth,
             mtls_cert=mtls_cert,
             mtls_key=mtls_key,
             mtls_ca=mtls_ca,
@@ -871,6 +877,7 @@ def make_job_queue(
     return LocalJobQueue(
         orchestrator,
         max_concurrent=max_concurrent,
+        max_depth=max_depth,
         audit_log=audit_log,
         persist_path=persist_path,
         signing_key=signing_key,

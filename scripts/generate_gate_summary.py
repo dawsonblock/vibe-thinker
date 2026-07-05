@@ -245,6 +245,24 @@ def main() -> int:
         _record("test_version_drift", passed,
                 snippet.strip() if not passed else "")
 
+        # 11-14. Production kill-switch regression tests
+        for _test_file in [
+            "tests/test_circuit_breaker.py",
+            "tests/test_orchestrator_circuit_breaker.py",
+            "tests/test_sandbox_memory_limit.py",
+            "tests/test_queue_depth_limit.py",
+        ]:
+            passed, snippet = _run(
+                [sys.executable, "-m", "pytest", _test_file,
+                 "-q", "--no-header", "--timeout=30"],
+                timeout=60,
+            )
+            _record(
+                _test_file.replace("tests/", "").replace(".py", ""),
+                passed,
+                snippet.strip() if not passed else "",
+            )
+
     # Determine final flags
     proof_bundle_passed = all_passed
     all_required_gates_passed = all_passed

@@ -440,6 +440,15 @@ def create_app(
                 "done": sum(1 for j in state.jobs.values() if j["status"] == "done"),
                 "error": sum(1 for j in state.jobs.values() if j["status"] == "error"),
             },
+            "circuit_breakers": {
+                "generalist": getattr(orch, "_cb_generalist", None).metrics()
+                if hasattr(orch, "_cb_generalist") else None,
+                "specialist": getattr(orch, "_cb_specialist", None).metrics()
+                if hasattr(orch, "_cb_specialist") else None,
+                "code_specialist": getattr(orch, "_cb_code_specialist", None).metrics()
+                if hasattr(orch, "_cb_code_specialist") else None,
+            },
+            "sandbox_memory_limit": getattr(orch, "_sandbox_memory_limit", None),
         }
 
     @app.post("/api/query")

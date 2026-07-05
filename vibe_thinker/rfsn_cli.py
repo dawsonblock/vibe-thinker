@@ -528,6 +528,10 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("--max-concurrent", type=int,
                    default=int(os.environ.get("RFSN_MAX_CONCURRENT", "2")),
                    help="Max concurrent jobs")
+    p.add_argument("--max-depth", type=int,
+                   default=int(os.environ.get("RFSN_MAX_DEPTH", "0")),
+                   help="Max pending jobs before submit() is rejected "
+                        "(0 = unlimited, default)")
     p.add_argument("--clr", dest="use_clr", action="store_true",
                    help="Use CLR on the specialist (default)")
     p.add_argument("--no-clr", dest="use_clr", action="store_false",
@@ -843,6 +847,12 @@ def build_argparser() -> argparse.ArgumentParser:
                         "(e.g. 'vibe-thinker_default') so executor-spawned "
                         "containers can reach it by service name. "
                         "Default is the Docker bridge network.")
+    p.add_argument("--sandbox-memory-limit",
+                   default=os.environ.get("RFSN_SANDBOX_MEMORY_LIMIT",
+                                          "512m"),
+                   help="Docker memory limit for sandbox containers "
+                        "(default 512m). Capped to 512m regardless of "
+                        "this flag.")
     p.add_argument("--envoy-sidecar",
                    action="store_true",
                    default=os.environ.get("RFSN_ENVOY_SIDECAR", "") != "",
@@ -968,6 +978,7 @@ async def _amain() -> None:
         proxy_egress=args.proxy_egress or None,
         network_mode=_sandbox_network_mode(args.sandbox_network),
         docker_network=args.docker_network or None,
+        sandbox_memory_limit=args.sandbox_memory_limit,
         use_structured_output=args.use_structured_output,
         specialist_transport=args.specialist_transport,
         specialist_api_key=args.specialist_api_key or None,
@@ -1037,6 +1048,7 @@ async def _amain() -> None:
         orchestrator,
         federation_url=args.federation_url or None,
         max_concurrent=args.max_concurrent,
+        max_depth=args.max_depth,
         mtls_cert=args.mtls_cert or None,
         mtls_key=args.mtls_key or None,
         mtls_ca=args.mtls_ca or None,
@@ -1225,6 +1237,7 @@ def _run_one_shot() -> int:
         proxy_egress=args.proxy_egress or None,
         network_mode=_sandbox_network_mode(args.sandbox_network),
         docker_network=args.docker_network or None,
+        sandbox_memory_limit=args.sandbox_memory_limit,
         use_structured_output=args.use_structured_output,
         specialist_transport=args.specialist_transport,
         specialist_api_key=args.specialist_api_key or None,

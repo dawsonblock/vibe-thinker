@@ -26,8 +26,10 @@ class TestCircuitBreaker:
         async def fail():
             raise RuntimeError("boom")
 
-        await cb.call(fail)  # failure 1
-        await cb.call(fail)  # failure 2 -> should open
+        with pytest.raises(RuntimeError):
+            await cb.call(fail)  # failure 1
+        with pytest.raises(RuntimeError):
+            await cb.call(fail)  # failure 2 -> should open
         assert cb.state == "open"
 
         with pytest.raises(CircuitBreakerOpen):
@@ -47,7 +49,8 @@ class TestCircuitBreaker:
                 raise RuntimeError("boom")
             return "ok"
 
-        await cb.call(fail_once)
+        with pytest.raises(RuntimeError):
+            await cb.call(fail_once)
         assert cb.state == "open"
         # Wait for recovery window, then a success should close it.
         await asyncio.sleep(0.01)
@@ -64,7 +67,8 @@ class TestCircuitBreaker:
         async def fail():
             raise RuntimeError("boom")
 
-        await cb.call(fail)
+        with pytest.raises(RuntimeError):
+            await cb.call(fail)
         await asyncio.sleep(0.01)
         with pytest.raises(RuntimeError):
             await cb.call(fail)
@@ -76,7 +80,8 @@ class TestCircuitBreaker:
         async def fail():
             raise RuntimeError("boom")
 
-        await cb.call(fail)
+        with pytest.raises(RuntimeError):
+            await cb.call(fail)
         m = cb.metrics()
         assert m["name"] == "test"
         assert m["state"] == "closed"

@@ -56,6 +56,7 @@ _MODULES = [
     "vt_logging",
     "web_security",
     "timestamp_authority",
+    "circuit_breaker",
 ]
 
 # Re-export each module as an attribute of vibe_thinker.
