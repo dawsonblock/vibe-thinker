@@ -1,0 +1,8 @@
+version: 0.4.7a0
+mode: release
+zip_path: /Users/dawsonblock/vibe-thinker/dist/vibe-thinker-v0.4.7a0.zip
+entries: 309
+size_bytes: 937072
+sh_count: 20
+gate_results_entries: 0
+includes_gate_results: False
