@@ -1,16 +1,6 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-    paths:
-      - "scripts/build_clean_zip.py"
-      - "scripts/release_zip.sh"
-      - "scripts/test_zip_release.sh"
-      - "tests/test_release_zip_hygiene.py"
-      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
